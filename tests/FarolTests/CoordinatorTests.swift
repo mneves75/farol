@@ -94,6 +94,27 @@ final class CoordinatorTests: XCTestCase {
         XCTAssertEqual(try submit("replay")["attempt"] as? Int, 2)
     }
 
+    func testRetryCannotOverfillQueueAfterRestart() throws {
+        try submit("held")
+        _ = try claim()
+        let limit = service.policy.maxQueue
+        for index in 0..<limit { try submit("queued-\(index)") }
+        service = try Coordinator(paths: paths, policy: service.policy)
+        let retry: Object = [
+            "op": "resolve", "epoch": service.epoch, "id": "held", "action": "retry-after-cleanup",
+        ]
+        for _ in 0...limit {
+            XCTAssertThrowsError(try service.dispatch(.admin, retry)) {
+                XCTAssertEqual(($0 as? Failure)?.description, "queue_full")
+            }
+            XCTAssertEqual(try service.job("held")["state"] as? String, "held")
+            XCTAssertEqual(try service.counters()["queued"] as? Int, limit)
+        }
+        _ = try service.dispatch(.client, ["op": "cancel", "epoch": service.epoch, "id": "queued-0"])
+        XCTAssertEqual(try service.dispatch(.admin, retry)["state"] as? String, "queued")
+        XCTAssertEqual(try service.counters()["queued"] as? Int, limit)
+    }
+
     func testRestartAndStop() throws {
         try submit("one")
         try submit("two")

@@ -66,17 +66,26 @@ func makeDirectory(_ url: URL) throws {
 struct Staged {
     static let limit = 6 * 1024 * 1024
     let files: [String: Data]
+    let base64Files: Object
     let encoded: Data
     let digest: String
 
-    init(_ input: Object) throws {
+    private static func validateNames(_ input: Object) throws {
         guard (1...64).contains(input.count) else { throw Failure("invalid_file_count") }
         var names = Set<String>()
+        for name in input.keys {
+            guard validName(name, length: 96), names.insert(name.lowercased()).inserted else {
+                throw Failure("invalid_bundle")
+            }
+        }
+    }
+
+    init(_ input: Object) throws {
+        try Self.validateNames(input)
         var bytes = 0
         var result = [String: Data]()
         for (name, value) in input {
-            guard validName(name, length: 96), names.insert(name.lowercased()).inserted,
-                let b64 = value as? String, let data = Data(base64Encoded: b64),
+            guard let b64 = value as? String, let data = Data(base64Encoded: b64),
                 data.base64EncodedString() == b64
             else { throw Failure("invalid_bundle") }
             bytes += data.count
@@ -84,6 +93,7 @@ struct Staged {
             result[name] = data
         }
         files = result
+        base64Files = input
         encoded = try json(input)
         digest = sha256(encoded)
     }
@@ -98,7 +108,8 @@ struct Staged {
             available -= file.count
             entries[url.lastPathComponent] = file.base64EncodedString()
         }
-        _ = try Staged(entries)
+        // readRegular enforces the byte budget and Foundation produced the Base64 here.
+        try validateNames(entries)
         return entries
     }
 }

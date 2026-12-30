@@ -61,7 +61,7 @@ extension Coordinator {
         case "inspect":
             try checkKeys(r, ["op", "digest"])
             return [
-                "digest": digest, "files": staged.files.mapValues { $0.base64EncodedString() },
+                "digest": digest, "files": staged.base64Files,
                 "hashes": staged.files.mapValues(sha256), "recipe": row["recipe"] ?? NSNull(),
             ]
         case "revoke":
@@ -121,7 +121,7 @@ extension Coordinator {
         }
         let counts = try counters()
         guard blockers(counts).isEmpty else { throw Failure("admission_closed") }
-        guard let count = counts["queued"] as? Int, count < policy.maxQueue else { throw Failure("queue_full") }
+        try requireQueueSpace(counts)
         try capacity()
         if recipe == "canary" {
             try insertCanary(id)
@@ -229,21 +229,25 @@ extension Coordinator {
         let counts = try counters()
         guard counts["active"] as? Int == 0, blockers(counts).isEmpty else { return ["idle": true] }
         let proof = now() - lastCanary < 3600 && canaryTool == engines["canary"]
-        let pending = try db.rows("SELECT id,recipe FROM jobs WHERE state='queued' ORDER BY rowid")
-        if !proof && now() >= nextCanary && engines["canary"] != nil
-            && !pending.contains(where: { $0["recipe"] as? String == "canary" })
-        {
-            guard (try? capacity()) != nil else { return ["idle": true, "reason": "insufficient_capacity"] }
-            try insertCanary("auto-\(UUID().uuidString)")
-        } else if proof && pending.isEmpty && now() >= nextCanary {
-            guard (try? capacity()) != nil else { return ["idle": true, "reason": "insufficient_capacity"] }
-            try insertCanary("auto-\(UUID().uuidString)")
+        var pending: [Object] = []
+        if counts["queued"] as? Int != 0 {
+            pending = try db.rows("SELECT id,recipe FROM jobs WHERE state='queued' ORDER BY rowid")
         }
-        for row in try db.rows("SELECT * FROM jobs WHERE state='queued' ORDER BY rowid") {
-            let id = try string(row, "id")
-            let recipe = try string(row, "recipe")
+        let needsCanary = proof
+            ? pending.isEmpty
+            : engines["canary"] != nil && !pending.contains(where: { $0["recipe"] as? String == "canary" })
+        if needsCanary && now() >= nextCanary {
+            guard (try? capacity()) != nil else { return ["idle": true, "reason": "insufficient_capacity"] }
+            let id = "auto-\(UUID().uuidString)"
+            try insertCanary(id)
+            pending.append(["id": id, "recipe": "canary"])
+        }
+        for candidate in pending {
+            let id = try string(candidate, "id")
+            let recipe = try string(candidate, "recipe")
             guard let engine = engines[recipe], recipe == "canary" || proof else { continue }
-            guard let expected = row["expected"] as? Data,
+            guard let row = try db.rows("SELECT digest,engine,expected FROM jobs WHERE id=?", [id]).first,
+                let expected = row["expected"] as? Data,
                 let tests = try JSONSerialization.jsonObject(with: expected) as? [String]
             else {
                 throw Failure("corrupt_tests")
@@ -259,7 +263,7 @@ extension Coordinator {
                         [timeNow(), id])
                     continue
                 }
-                files = try object(staged.encoded)
+                files = staged.base64Files
             }
             let token = UUID().uuidString
             try db.exec(

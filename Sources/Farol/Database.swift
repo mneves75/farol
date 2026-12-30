@@ -156,9 +156,14 @@ final class Database {
             guard let bytes = sqlite3_serialize(handle, "main", &length, 0) else {
                 throw Failure("SQLite snapshot failed")
             }
-            defer { sqlite3_free(bytes) }
-            guard length == expected else { throw Failure("Incomplete SQLite snapshot") }
-            return Data(bytes: bytes, count: expected)
+            guard length == expected else {
+                sqlite3_free(bytes)
+                throw Failure("Incomplete SQLite snapshot")
+            }
+            // With flags=0 SQLite returns an independent sqlite3_malloc64 allocation.
+            return Data(bytesNoCopy: bytes, count: expected, deallocator: .custom { buffer, _ in
+                sqlite3_free(buffer)
+            })
         }
     }
 

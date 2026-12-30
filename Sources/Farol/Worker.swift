@@ -1,3 +1,4 @@
+import CryptoKit
 import Darwin
 import Foundation
 
@@ -7,17 +8,22 @@ struct Worker {
 
     // Pin the compiler version, selected toolchain, host OS and worker binary.
     func fingerprint() throws -> String {
+        // Even swiftc --version can leave temporary directories in its home.
+        let directory = paths.work.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        guard mkdir(directory.path, 0o700) == 0 else { throw Failure("workspace_unavailable") }
+        defer { try? FileManager.default.removeItem(at: directory) }
         func capture(_ path: String, _ args: [String]) throws -> Data {
             try NativeRunner.runChild(
-                path, args, stage: "worker_probe", directory: paths.work,
+                path, args, stage: "worker_probe", directory: directory,
                 deadline: .now + .seconds(12), cancelled: { false }, outputLimit: 16384)
         }
-        var data = try capture("/usr/bin/swiftc", ["--version"])
-        data.append(try capture("/usr/bin/xcode-select", ["-p"]))
-        data.append(try capture("/usr/bin/sw_vers", ["-buildVersion"]))
+        var hash = SHA256()
+        hash.update(data: try capture("/usr/bin/swiftc", ["--version"]))
+        hash.update(data: try capture("/usr/bin/xcode-select", ["-p"]))
+        hash.update(data: try capture("/usr/bin/sw_vers", ["-buildVersion"]))
         guard let exe = Bundle.main.executableURL else { throw Failure("missing_engine") }
-        data.append(try readRegular(exe.resolvingSymlinksInPath(), limit: 64 << 20))
-        return sha256(data)
+        hash.update(data: try readRegular(exe.resolvingSymlinksInPath(), limit: 64 << 20))
+        return hash.finalize().map { String(format: "%02x", $0) }.joined()
     }
 
     func run(once: Bool) throws -> Object {

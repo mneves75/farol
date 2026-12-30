@@ -4,9 +4,9 @@ import base64
 import datetime
 import hashlib
 import json
+import math
 import os
 import re
-import select
 import selectors
 import subprocess
 import sys
@@ -58,12 +58,18 @@ def unique(pairs):
     return result
 
 
+def finite_number(text):
+    number = float(text)
+    if not math.isfinite(number):
+        raise ValueError("non-finite number")
+    return number
+
+
 def parse(line):
     if len(line) > FRAME or b"\n" in line.rstrip(b"\r\n") or line.count(b"\n") > 1:
         raise ValueError("invalid frame")
-    result = json.loads(line.decode("utf-8"), object_pairs_hook=unique)
-    encode(result)  # Reject non-finite numbers, including overflow.
-    return result
+    return json.loads(line.decode("utf-8"), object_pairs_hook=unique,
+                      parse_float=finite_number, parse_constant=finite_number)
 
 
 def catalog(allow_stage):
@@ -139,6 +145,9 @@ def exchange(argv, request):
                           stderr=subprocess.DEVNULL, bufsize=0) as child:
         try:
             with selectors.DefaultSelector() as poll:
+                # Only one writer. Large nonblocking writes can make partial progress
+                # without delaying a reply or bypassing the deadline.
+                os.set_blocking(child.stdin.fileno(), False)
                 poll.register(child.stdin, selectors.EVENT_WRITE)
                 poll.register(child.stdout, selectors.EVENT_READ)
                 while poll.get_map():
@@ -147,7 +156,10 @@ def exchange(argv, request):
                         raise TimeoutError()
                     for key, event in poll.select(remaining):
                         if event == selectors.EVENT_WRITE:
-                            payload = payload[os.write(key.fd, payload[:select.PIPE_BUF]):]
+                            try:
+                                payload = payload[os.write(key.fd, payload[:65536]):]
+                            except BlockingIOError:
+                                continue
                             if not payload:
                                 poll.unregister(key.fd)
                                 child.stdin.close()
@@ -207,7 +219,7 @@ def mcp(argv, tools):
             version = params.get("protocolVersion")
             response["result"] = {"protocolVersion": version if version in VERSIONS else VERSIONS[0],
                                   "capabilities": {"tools": {}},
-                                  "serverInfo": {"name": "farol", "version": "1.0.0"}}
+                                  "serverInfo": {"name": "farol", "version": "1.1.0"}}
             initialized = True
         elif method == "ping":
             response["result"] = {}

@@ -110,9 +110,12 @@ class ClientTests(unittest.TestCase):
             self.assertFalse(reply[0]["ok"])
 
     def test_malformed_frames(self):
-        replies = cli("mcp", data='{"id":1,"id":2}\n[]\n' + message("ping", 2))
-        self.assertEqual([r["error"]["code"] for r in replies[:2]], [-32700, -32600])
-        self.assertEqual(replies[2]["result"], {})
+        bad = ['{"id":1,"id":2}']
+        bad.extend('{"params":{"nested":[' + n + ']}}' for n in
+                   ("NaN", "Infinity", "-Infinity", "1e309", "-1e9999"))
+        replies = cli("mcp", data="\n".join(bad) + "\n[]\n" + message("ping", 2))
+        self.assertEqual([r["error"]["code"] for r in replies[:-1]], [-32700] * len(bad) + [-32600])
+        self.assertEqual(replies[-1]["result"], {})
         self.assertFalse(cli("rpc", data='{"op":"list"}\n{"op":"list"}', code=2)[0]["ok"])
 
     def test_observer(self):

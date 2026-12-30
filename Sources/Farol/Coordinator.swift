@@ -133,6 +133,11 @@ final class Coordinator {
         return row
     }
 
+    // Both admission paths run inside dispatch's transaction.
+    func requireQueueSpace(_ counts: Object) throws {
+        guard let count = counts["queued"] as? Int, count < policy.maxQueue else { throw Failure("queue_full") }
+    }
+
     func blockers(_ counts: Object) -> [String] {
         var reasons = resourceBlockers(paths, policy: policy)
         if paths.system && !hostReady { reasons.append("host_not_qualified") }
@@ -266,12 +271,13 @@ final class Coordinator {
             if action == "retry-after-cleanup" {
                 guard let prior = row["attempt"] as? Int, prior < policy.attempts,
                     row["reason"] as? String != "restored",
-                    row["recipe"] as? String == "canary" || row["recipe"] as? String == "swift.test",
-                    try db.exec("UPDATE jobs SET state='queued',reason=NULL WHERE id=? AND cancelled=0", [id])
-                        == 1
+                    row["recipe"] as? String == "canary" || row["recipe"] as? String == "swift.test"
                 else {
                     throw Failure("retry_disallowed")
                 }
+                try requireQueueSpace(counters())
+                guard try db.exec("UPDATE jobs SET state='queued',reason=NULL WHERE id=? AND cancelled=0", [id]) == 1
+                else { throw Failure("retry_disallowed") }
             } else if action == "abandon-after-cleanup" {
                 try db.exec("UPDATE jobs SET state='abandoned',finished=? WHERE id=?", [timeNow(), id])
             } else {

@@ -101,6 +101,11 @@ def main():
             check(run(original,"submit",epoch,"build-a","canary")["attempt"]==0,"lost job")
             result = run(original,"worker","--once")
             check(result.get("state")=="succeeded", (result,run(original,"status","build-a")))
+            work = original / "work"
+            before = set(work.iterdir())
+            for _ in range(2):
+                check(run(original, "worker", "--once").get("idle"), "unexpected idle claim")
+                check(set(work.iterdir()) - before <= {work / "worker.lock"}, "idle probe leaked files")
             item = run(original,"artifact","build-a")
             receipt = item["receipt"]
             artifact = base64.b64decode(item["artifact"],validate=True)
