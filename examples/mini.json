@@ -1,0 +1,10 @@
+{
+  "version": "27.3",
+  "build": "26C62",
+  "model": "Mac16,10",
+  "chip": "Apple M4",
+  "arm64": 1,
+  "ramGiB": 16,
+  "freeGiB": 96,
+  "fileVault": "on"
+}

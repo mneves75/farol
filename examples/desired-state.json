@@ -1,0 +1,34 @@
+{
+  "schema": "farol.host.proposal.v1",
+  "profile": "mini-private",
+  "platform": {
+    "reference": {"version": "27.3", "build": "26C62"},
+    "candidate": {"version": "27.3.1", "build": "26C91"},
+    "securityReviewBeforeUse": true,
+    "requireFileVault": true,
+    "allowAutomaticLogin": false,
+    "power": "choose-after-model-check"
+  },
+  "services": {
+    "hostHealth": "required",
+    "encryptedBackup": "required",
+    "remoteLogin": "manual-private-only",
+    "nativeWorker": "reviewed-inputs-only",
+    "linuxGuest": "disabled",
+    "desktop": "disabled",
+    "localModel": "disabled",
+    "fileSharing": "disabled",
+    "contentCaching": "disabled"
+  },
+  "limits": {
+    "maxHeavyJobs": 1,
+    "maxBuildThreads": 4,
+    "maxTestWorkers": 2,
+    "reserveGiB": 20,
+    "maxQueue": 8,
+    "maxAttemptsForPureJobs": 2,
+    "defaultTimeoutSeconds": 1200
+  },
+  "network": {"publicIngress": false, "newListeners": [], "cloudInference": false},
+  "recovery": {"mode": "operator-assisted", "restoreRequiresReconciliation": true}
+}

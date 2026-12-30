@@ -1,0 +1,46 @@
+name: Bug report
+description: Show a reproducible failure with synthetic data.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue will be public. Use [private reporting](https://github.com/mneves75/farol/security/advisories/new) for security concerns.
+        Remove identifying details, credentials, local paths and private data. Do not upload logs, archives or databases.
+  - type: dropdown
+    id: context
+    attributes:
+      label: Where did the problem occur?
+      options:
+        - Inventory or simulation
+        - Local rehearsal
+        - System installation or service
+        - Client, MCP or observer
+        - Documentation or website
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Include the Farol commit, OS build and relevant tool or browser versions if known.
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Use a small synthetic example. Replace account names and IDs with placeholders.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: Observed behavior
+      description: Include the exit code, job state or short redacted error if relevant.
+    validations:
+      required: true
