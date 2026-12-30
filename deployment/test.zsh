@@ -82,7 +82,8 @@ approval=$(token "$expiry")
 check_token "$approval"
 reject check_token "$(token $((expiry - 301)))"
 entries="farol.receipt.v1 $identity"
-reject review
+if legacy=$( (review) 2>&1 ); then fail "accepted a v1 journal"; fi
+[[ $legacy == *"original signed kit"* ]] || fail "missing legacy recovery guidance"
 entries="farol.receipt.v2 $identity $identity"
 reject review
 entries=''
@@ -121,6 +122,10 @@ fixture[db]=absent
 reject review
 fixture[db]=$expected[db]
 for item in $changes; do
+  if [[ $item == coordJob ]]; then
+    # RunAtLoad may register a job after a reboot but before its recorded intent.
+    (fixture[coordJob]=$expected[coordJob]; reject review)
+  fi
   if [[ $item != bin ]]; then record apply "intent $item"; fi
   fixture[$item]=$expected[$item]
   record apply "verified $item $expected[$item]"
@@ -176,7 +181,7 @@ for item in $changes; do
   if [[ $item == workerJob ]]; then
     (
       health=''
-      history_output=$(verb=history review)
+      history_output=$(action=apply verb=history review)
       [[ $history_output == *"undo intent workerJob"* ]] || fail "missing removal history"
       reject review
       health=$idle
