@@ -12,6 +12,8 @@ Compared the agent experience against [T3OS at e39b6ea](https://github.com/pingd
 - The observer accepted a held queue with a contradictory healthy flag. The window checker accepted a Boolean in place of zero. Both fixtures now fail closed.
 - An interrupted install could recreate a missing verified directory. A later repair could lose its own authorization after interruption. Journal replay now checks ordered steps and observed state. Synthetic writes cover recovery before and after a resource lands, including a two-registration repair.
 
+[CI at 4c528ab](https://github.com/mneves75/farol/actions/runs/52793651047) passed both jobs, including the new end-to-end restore comparison and the verified demo. Locally the full suite could not acquire a slot. The offline installer, Python tests, bounded model and six synthetic observation windows passed. No physical drills ran.
+
 See [the client workflow](docs/CLIENT.md), [installer history](docs/DEPLOY.md#inspect-maintenance-and-resume) and [hardware drills](DRILLS.md). The clean monitoring window is separate from disruptive tests. The performance experiment remains conditional on measurements from a dedicated machine.
 
 ## Decisions and acceptance criteria

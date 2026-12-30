@@ -4,6 +4,12 @@
 
 On 30 December 2026, [macOS and Linux CI](https://github.com/mneves75/farol/actions/runs/52688403539) passed at `3cbfd77`. All 20 Swift and nine Python tests ran. The service rehearsal covered idle probes, the approved non-canary path, encrypted restore, wrong-key refusal and quarantine. The website passed 12 browser combinations. The [measurements](../progress.md) separate local observations from CI. These results do not qualify system mode.
 
+## Guided agent workflow
+
+[CI at 4c528ab](https://github.com/mneves75/farol/actions/runs/52793651047) ran 17 planner checks, 14 Python tests, 20 Swift tests and 12 site cases. The foreground rehearsal used separate disposable homes. A new MCP session followed the original ID to verified success. The client refused a duplicate start and incomplete Swift expectations. After encrypted restore it distinguished an imported canary from fresh work and refused the wrong history. The demo printed a verified verdict and all twelve named lines.
+
+The local offline installer and Python 3.9.6 and 3.15.3 checks passed. The local full suite timed out waiting for a build slot before compilation. Both model checkers found 61 distinct states and no violation in the bounded [guide model](../models/README.md#guided-first-job). Six synthetic log windows tested the 45-second boundary and four failure states. These fixtures do not satisfy the physical [qualification worksheet](../DRILLS.md).
+
 ## 1.0.0 baseline
 
 29 December 2026 · Apple silicon MacBook Pro · macOS 27.4 build 26D5036l · Apple Swift 6.4.4
