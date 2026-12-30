@@ -1,5 +1,11 @@
 # Farol verification record
 
+## 1.1.0 candidate
+
+On 30 December 2026, [macOS and Linux CI](https://github.com/mneves75/farol/actions/runs/52688403539) passed at `3cbfd77`. All 20 Swift and nine Python tests ran. The service rehearsal covered idle probes, the approved non-canary path, encrypted restore, wrong-key refusal and quarantine. The website passed 12 browser combinations. The [measurements](../progress.md) separate local observations from CI. These results do not qualify system mode.
+
+## 1.0.0 baseline
+
 29 December 2026 · Apple silicon MacBook Pro · macOS 27.4 build 26D5036l · Apple Swift 6.4.4
 
 **Local rehearsal passed. System qualification remains open.** The local inventory correctly classified this development machine as an unlisted model and an unqualified OS build. No launch daemon was installed and no Mac mini was contacted to provision or test Farol.

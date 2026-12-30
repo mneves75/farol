@@ -51,7 +51,7 @@ Only after `state=succeeded` fetch `./farol artifact morning-42`. Compare the ba
 | Withdraw input approval | `revoke EPOCH DIGEST` invalidates approval and requests cancellation of matching work |
 | One client wants to cancel | `cancel EPOCH ID` marks running work for cooperative termination. Verify the final state |
 | Worker or coordinator lost | Reconcile the held ID, process tree, evidence, work directory and any guest marker. A missing heartbeat alone is insufficient to retry |
-| Cleanup confirmed | `resolve EPOCH ID abandon-after-cleanup` retires the ID. `retry-after-cleanup` permits a bounded second attempt for eligible pure Swift jobs. Restored jobs cannot be retried this way |
+| Cleanup confirmed | `resolve EPOCH ID abandon-after-cleanup` retires the ID. `retry-after-cleanup` permits a bounded second attempt for eligible pure Swift jobs. A full waiting queue returns `queue_full` and leaves the original held. Inspect `list`, then cancel one queued job only if its owner agrees, or abandon the held job after reconciliation. Held work blocks claims, so waiting alone may not free a slot. Restored jobs cannot be retried this way |
 | Missing or corrupt evidence | Do not accept the result. Preserve the database and compare with an external receipt. Investigate before submitting a new ID |
 | Configuration drift | Stop admission and review the original profile and receipts. Never copy another node's database over live state |
 | Storage pressure | Admission requires a free-space floor plus a 2 GiB working allowance. The operator may run `prune EPOCH` to remove unapproved, unattached uploads older than one day. Back up before retention changes |

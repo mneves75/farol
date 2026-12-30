@@ -1,0 +1,228 @@
+{
+  "version": "1.1.0",
+  "measured": "2026-12-30",
+  "base": "b44d00f",
+  "candidate": "3cbfd77",
+  "browserBuild": "e1cdf72 with the locale alignment change committed in 3cbfd77. Embedded Git identity can affect gzip size.",
+  "command_checks": [
+    ["python3 -B client/test_farol.py -v", "nine cases", "pass", "9 passed including malformed numeric frames"],
+    ["xcrun swiftc -typecheck -j 1 -swift-version 5 -module-name Farol Sources/Farol/*.swift", "no diagnostics", "pass", "exit 0"],
+    ["actionlint", "no workflow diagnostics", "pass", "exit 0"],
+    [
+      "cd site && npm audit --ignore-scripts && npm outdated",
+      "zero advisories and eligible updates",
+      "pass",
+      "0 advisories, 0 outdated"
+    ],
+    ["cd site && npm run build", "generate both locales and version stamp", "pass", "16 public files plus .nojekyll"],
+    [
+      "scripts/verify-live.sh LOOPBACK_URL",
+      "accept correct output and reject HTML fallback",
+      "pass",
+      "exit 0 for 16 files, exit 1 for HTML disguised as version.json"
+    ],
+    ["scripts/release.sh --candidate", "decline unpublished branch", "pass", "exit 1 before dependency changes"],
+    ["everystate -workers 1 MODULE.tla and tla -workers 1 MODULE.tla", "no bounded safety violations", "pass", "see models"],
+    [
+      "cccc --no-cache --min 0 Sources client site/{main.js,page.mjs,build.mjs,check.mjs,theme.js}",
+      "score supported functions",
+      "partial",
+      "266 functions; nine parser diagnostics across five Swift files"
+    ],
+    [
+      "tests/verify.zsh and cd site && npm test",
+      "all server and browser cases pass",
+      "pass",
+      "https://github.com/mneves75/farol/actions/runs/52688403539, source 3cbfd77"
+    ]
+  ],
+  "models": {
+    "distinctStatesPerChecker": {"feedback": 11, "locale": 12, "session": 4, "queue8": 113, "queue64": 785},
+    "oldQueueTrace": [
+      [0, false, false],
+      [1, false, false],
+      [2, false, false],
+      [3, false, false],
+      [4, false, false],
+      [5, false, false],
+      [6, false, false],
+      [7, false, false],
+      [8, false, false],
+      [7, true, false],
+      [8, true, false],
+      [8, false, true],
+      [9, false, false]
+    ],
+    "oldTraceColumns": ["waiting", "active", "held"],
+    "violationLine": 13
+  },
+  "client": {
+    "before": {
+      "n": 7,
+      "frame": 8388691,
+      "pipe_buf": 512,
+      "write_calls": 114695,
+      "exchange_ms": [469.9, 379.72, 248.37, 275.92, 166.99, 191.74, 256.19],
+      "median_exchange_ms": 256.19,
+      "parse_ms": [33.23, 44.53, 32.79, 37.64, 29.22, 70.43, 26.71],
+      "median_parse_ms": 33.23,
+      "maxrss": 172408832
+    },
+    "after": {
+      "n": 7,
+      "frame": 8388691,
+      "pipe_buf": 512,
+      "write_calls": 923,
+      "exchange_ms": [46.24, 52.24, 51.06, 52.43, 54.73, 56.34, 53.83],
+      "median_exchange_ms": 52.43,
+      "parse_ms": [12.23, 11.16, 11.53, 12.17, 12.12, 12.17, 12.24],
+      "median_parse_ms": 12.17,
+      "maxrss": 113229824
+    },
+    "maxrssUnit": "bytes on Darwin",
+    "connection": "local subprocess, synthetic data"
+  },
+  "browser": {
+    "mode": "Chrome, disabled cache, loopback HTTP/1.1, gzip level 6 for text, 150 ms latency, 200000 B/s down, 93750 B/s up",
+    "columns": ["lang", "width", "run", "receivedBytes", "fcpMs", "lcpMs", "sumUnexpectedShift"],
+    "eventColumns": ["action", "timeMs", "value", "recentInput", "sources"],
+    "runOrder": ["light with interactions", "dark", "light"],
+    "before": {
+      "samples": [
+        ["pt-BR", 375, 0, 177417, 652, 652, 0.0114803],
+        ["en-US", 375, 0, 176084, 592, 592, 0.0099974],
+        ["pt-BR", 1440, 0, 177417, 672, 672, 0.0003752],
+        ["en-US", 1440, 0, 176084, 676, 676, 0.0003206],
+        ["pt-BR", 375, 1, 177417, 644, 644, 0],
+        ["en-US", 375, 1, 176084, 616, 616, 0],
+        ["pt-BR", 1440, 1, 177417, 620, 620, 0],
+        ["en-US", 1440, 1, 176084, 604, 604, 0],
+        ["pt-BR", 375, 2, 177417, 612, 612, 0],
+        ["en-US", 375, 2, 176084, 600, 600, 0],
+        ["pt-BR", 1440, 2, 177417, 624, 624, 0],
+        ["en-US", 1440, 2, 176084, 620, 620, 0]
+      ],
+      "shifts": [
+        {
+          "lang": "pt-BR",
+          "width": 375,
+          "run": 0,
+          "events": [
+            ["transcript", 2390, 0.3731527, true, ["band"]],
+            ["collapse", 2655, 0.3731527, true, ["band"]],
+            ["faq", 2922, 0.0875698, true, ["UI-ACCORDION-ITEM", "UI-ACCORDION-ITEM", "UI-ACCORDION-ITEM", "UI-ACCORDION-ITEM"]],
+            ["copy", 3189, 0.0132696, true, ["wrap section", "?", "copy"]],
+            ["copy", 5690, 0.0114803, false, ["wrap section", "?", "copy"]]
+          ]
+        },
+        {
+          "lang": "en-US",
+          "width": 375,
+          "run": 0,
+          "events": [
+            ["transcript", 2374, 0.3731527, true, ["band"]],
+            ["collapse", 2639, 0.3731527, true, ["band"]],
+            ["faq", 2906, 0.0646715, true, ["UI-ACCORDION-ITEM", "UI-ACCORDION-ITEM", "UI-ACCORDION-ITEM", "UI-ACCORDION-ITEM"]],
+            ["copy", 3172, 0.0114827, true, ["wrap section", "?", "copy"]],
+            ["copy", 5673, 0.0099974, false, ["wrap section", "?", "copy"]]
+          ]
+        },
+        {
+          "lang": "pt-BR",
+          "width": 1440,
+          "run": 0,
+          "events": [
+            ["transcript", 2690, 0.3288889, true, ["band"]],
+            ["collapse", 3050, 0.3288889, true, ["band"]],
+            ["faq", 3340, 0.0133836, true, ["UI-ACCORDION-ITEM", "UI-ACCORDION-ITEM", "UI-ACCORDION-ITEM", "UI-ACCORDION-ITEM", "FOOTER"]],
+            ["copy", 3606, 0.0003752, true, ["?", "copy"]],
+            ["copy", 6107, 0.0003752, false, ["?", "copy"]]
+          ]
+        },
+        {
+          "lang": "en-US",
+          "width": 1440,
+          "run": 0,
+          "events": [
+            ["transcript", 2510, 0.3288889, true, ["band"]],
+            ["collapse", 2861, 0.3288889, true, ["band"]],
+            ["faq", 3143, 0.0133836, true, ["UI-ACCORDION-ITEM", "UI-ACCORDION-ITEM", "UI-ACCORDION-ITEM", "UI-ACCORDION-ITEM", "FOOTER"]],
+            ["copy", 3407, 0.0003206, true, ["?", "copy"]],
+            ["copy", 5908, 0.0003206, false, ["?", "copy"]]
+          ]
+        }
+      ],
+      "medians": {"download": 176750.5, "fcp": 620.0, "lcp": 620.0, "heap": 2851499.5},
+      "mediaBody": [2679180, 2733180, 2682180, 2713680]
+    },
+    "after": {
+      "samples": [
+        ["pt-BR", 375, 0, 49807, 340, 500, 0],
+        ["en-US", 375, 0, 49567, 268, 392, 0],
+        ["pt-BR", 1440, 0, 49807, 268, 396, 0],
+        ["en-US", 1440, 0, 49567, 208, 576, 0],
+        ["pt-BR", 375, 1, 49807, 324, 444, 0],
+        ["en-US", 375, 1, 49567, 204, 396, 0],
+        ["pt-BR", 1440, 1, 49807, 272, 396, 0],
+        ["en-US", 1440, 1, 49567, 272, 392, 0],
+        ["pt-BR", 375, 2, 49807, 208, 400, 0],
+        ["en-US", 375, 2, 49567, 260, 392, 0],
+        ["pt-BR", 1440, 2, 49807, 280, 404, 0],
+        ["en-US", 1440, 2, 49567, 540, 548, 0]
+      ],
+      "shifts": [
+        {
+          "lang": "pt-BR",
+          "width": 375,
+          "run": 0,
+          "events": [
+            ["transcript", 1965, 0.3731527, true, ["band"]],
+            ["collapse", 2359, 0.3731527, true, ["band"]],
+            ["faq", 2698, 0.0748666, true, ["UI-ACCORDION-ITEM", "UI-ACCORDION-ITEM", "UI-ACCORDION-ITEM", "UI-ACCORDION-ITEM", "icon plus"]]
+          ]
+        },
+        {
+          "lang": "en-US",
+          "width": 375,
+          "run": 0,
+          "events": [
+            ["transcript", 1923, 0.3731527, true, ["band"]],
+            ["collapse", 2268, 0.3731527, true, ["band"]],
+            ["faq", 2622, 0.0647348, true, ["UI-ACCORDION-ITEM", "UI-ACCORDION-ITEM", "UI-ACCORDION-ITEM", "UI-ACCORDION-ITEM", "FOOTER"]]
+          ]
+        },
+        {
+          "lang": "pt-BR",
+          "width": 1440,
+          "run": 0,
+          "events": [
+            ["transcript", 1794, 0.3288889, true, ["band"]],
+            ["collapse", 2069, 0.3288889, true, ["band"]],
+            ["faq", 2353, 0.0134308, true, ["UI-ACCORDION-ITEM", "UI-ACCORDION-ITEM", "UI-ACCORDION-ITEM", "UI-ACCORDION-ITEM", "FOOTER"]]
+          ]
+        },
+        {
+          "lang": "en-US",
+          "width": 1440,
+          "run": 0,
+          "events": [
+            ["transcript", 2047, 0.3288889, true, ["band"]],
+            ["collapse", 2308, 0.3288889, true, ["band"]],
+            ["faq", 2578, 0.0134308, true, ["UI-ACCORDION-ITEM", "UI-ACCORDION-ITEM", "UI-ACCORDION-ITEM", "UI-ACCORDION-ITEM", "FOOTER"]]
+          ]
+        }
+      ],
+      "medians": {"download": 49687.0, "fcp": 270.0, "lcp": 398.0, "heap": 2522406.5},
+      "mediaBody": [2677020, 2708520, 2675520, 2713020]
+    }
+  },
+  "localRangeServer": {"requests": 20, "range": "bytes=1024-2047", "readBytesBefore": 277292220, "readBytesAfter": 20480, "observedMs": [560, 281]},
+  "ciSeconds": {"run52662147344": {"server": 99, "site": 43, "browser": 28}, "run52687594381": {"server": 95, "site": 26, "browser": 12}, "run52688403539": {"server": 106, "site": 36, "browser": 23}},
+  "unverified": [
+    "physical phone",
+    "production deployment",
+    "hardware qualification",
+    "global 100x speed and memory reduction",
+    "50% reduction in complete viewing sessions or LOC"
+  ]
+}

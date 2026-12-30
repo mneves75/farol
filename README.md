@@ -81,6 +81,8 @@ The first two commands use only built-in Apple utilities. `simulate` reads a sma
 
 ## Verification
 
+[Farol 1.1 changes](CHANGELOG.md) include bounded recovery, a lower-memory client and a faster bilingual site. The [performance record](progress.md) includes raw measurements, remaining limits and the [state models](models/README.md). The website and coordinator are separate deployments.
+
 Run `./tests/verify.zsh` from this checkout with the Swift toolchain and Python 3.9+ available. It serializes host probe checks, installer fixtures, client tests, a release build and preview, Swift tests and an end-to-end exercise. The exercise uses synthetic input and a throwaway encryption key. It verifies actual process restart, approved source execution, evidence, backup, restore and quarantine without configuring the host.
 
 ## Scope and limits
