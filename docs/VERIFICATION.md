@@ -1,5 +1,9 @@
 # Farol verification record
 
+## Unreleased client
+
+`python3 -B client/test_farol.py -v` passed all ten tests on Python 3.9.6 and 3.15.3. The [observation reader measurements](../progress.md#observation-reader-after-110) cover synthetic data on the operator's laptop. Earlier test counts below refer to their respective versions.
+
 ## 1.1.0 candidate
 
 On 30 December 2026, [macOS and Linux CI](https://github.com/mneves75/farol/actions/runs/52688403539) passed at `3cbfd77`. All 20 Swift and nine Python tests ran. The service rehearsal covered idle probes, the approved non-canary path, encrypted restore, wrong-key refusal and quarantine. The website passed 12 browser combinations. The [measurements](../progress.md) separate local observations from CI. These results do not qualify system mode.

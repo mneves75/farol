@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """Run with python3 -B client/test_farol.py. As an executable this doubles as a fake farold."""
+from contextlib import redirect_stdout
+from io import BytesIO, StringIO
 import json
 import os
 from pathlib import Path
@@ -158,6 +160,26 @@ class ClientTests(unittest.TestCase):
         self.assertFalse(soak.summarize(data)["cleanWindow"])
         with self.assertRaises(ValueError):
             soak.summarize([data[1], data[0]])
+
+    def test_soak_stream_boundaries(self):
+        command = [sys.executable, "-B", str(HERE.with_name("soak.py"))]
+        sample = b'{"observedAt":"2026-01-01T00:00:00+00:00","state":"drained"}'
+        line = sample.ljust(16383) + b"\n"
+        result = subprocess.run(command, input=line, capture_output=True, timeout=8)
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stderr, b"")
+        self.assertEqual(json.loads(result.stdout)["states"], {"drained": 1})
+
+        next_sample = sample.replace(b"00:00:00", b"00:00:30")
+        invalid = {"oversized": next_sample.ljust(16384) + b"\n", "partial": next_sample}
+        for key, value in (("duplicate", b'{"a":1,"a":2}'), ("overflow", b"1e999"),
+                           ("non-finite", b"NaN"), ("invalid UTF-8", b'"\xff"')):
+            invalid[key] = next_sample[:-1] + b',"extra":' + value + b'}\n'
+        for label, bad in invalid.items():
+            with self.subTest(label=label), redirect_stdout(StringIO()) as output:
+                self.assertEqual(soak.main(BytesIO(line + bad)), 2)
+                self.assertEqual(json.loads(output.getvalue()),
+                                 {"cleanWindow": False, "error": "invalid_observations"})
 
     def test_ssh_argv_only(self):
         for alias in ["-oBatchMode=no", "host command", "who@host", "host\n"]:

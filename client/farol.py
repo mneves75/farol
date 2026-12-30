@@ -1,14 +1,11 @@
 """Laptop-only Farol client. No listener, remote command or local file tools."""
-import argparse
+# Keep argparse, hashlib, selectors and subprocess local to their users so soak starts without them.
 import base64
 import datetime
-import hashlib
 import json
 import math
 import os
 import re
-import selectors
-import subprocess
 import sys
 import time
 
@@ -65,11 +62,18 @@ def finite_number(text):
     return number
 
 
+_decoder = json.JSONDecoder(object_pairs_hook=unique, parse_float=finite_number,
+                            parse_constant=finite_number)
+
+
+def decode_json(line):
+    return _decoder.decode(line.decode("utf-8"))
+
+
 def parse(line):
     if len(line) > FRAME or b"\n" in line.rstrip(b"\r\n") or line.count(b"\n") > 1:
         raise ValueError("invalid frame")
-    return json.loads(line.decode("utf-8"), object_pairs_hook=unique,
-                      parse_float=finite_number, parse_constant=finite_number)
+    return decode_json(line)
 
 
 def catalog(allow_stage):
@@ -135,6 +139,9 @@ def ssh_argv(alias):
 
 
 def exchange(argv, request):
+    import selectors
+    import subprocess
+
     payload = memoryview((encode(request) + "\n").encode("ascii"))
     if len(payload) > FRAME:
         return {"ok": False, "error": "input_too_large"}
@@ -181,6 +188,8 @@ def exchange(argv, request):
 
 
 def call(argv, request):
+    import subprocess
+
     try:
         return exchange(argv, request)
     except (OSError, ValueError, RecursionError, subprocess.TimeoutExpired):
@@ -274,6 +283,8 @@ def observe(argv, once):
 
 def verified_artifact(job, job_id, mode, epoch, digest=None, tests=None, engine=None):
     """Verify an expected native test result without running anything from the response."""
+    import hashlib
+
     recipe = "swift.test" if digest else "canary"
     expected = tests if digest else CANARY
     receipt = job.get("receipt")
@@ -295,6 +306,8 @@ def verified_artifact(job, job_id, mode, epoch, digest=None, tests=None, engine=
 
 
 def main():
+    import argparse
+
     parser = argparse.ArgumentParser(allow_abbrev=False)
     target = parser.add_mutually_exclusive_group(required=True)
     target.add_argument("--local", metavar="FAROLD")
