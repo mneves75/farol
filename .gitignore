@@ -1,5 +1,6 @@
 .build/
 .farol/
+/.f??????/
 .swiftpm/
 .DS_Store
 *.farol

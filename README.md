@@ -1,12 +1,18 @@
 # Farol · A private Mac mini job server
 
-[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT](LICENSE)
+[Site em português](https://mneves75.github.io/farol/) · [English site](https://mneves75.github.io/farol/en/) · [Video tutorial](https://mneves75.github.io/farol/en/#tutorial) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT](LICENSE)
+
+[![Checks](https://github.com/mneves75/farol/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/mneves75/farol/actions/workflows/checks.yml)
 
 Farol accepts a job, keeps it through a client disconnect and returns a receipt with the input digest, tests, toolchain, attempt, timing and artifact hash. The server is a Swift executable with a SQLite queue and a local Unix socket. The laptop client can speak JSON or MCP over an existing private SSH route.
 
 **Start in rehearsal.** No administrator privileges, account setup, package downloads, models, network services or system changes are needed for the local demo. The system installer is a separate, gated workflow. A rehearsal does not establish operating-system isolation or certify a particular Mac.
 
 The [verification record](docs/VERIFICATION.md) lists exactly what ran, the observed receipt and the remaining Mac mini gates. Build from source for the checkout commands below. Keep Gatekeeper enabled.
+
+[![Watch the 16-chapter Farol local rehearsal](site/media/farol-en.webp)](https://mneves75.github.io/farol/en/#tutorial)
+
+[Tutorial em português](https://mneves75.github.io/farol/#tutorial) · [English walkthrough](https://mneves75.github.io/farol/en/#tutorial) · [20-second launch film](https://mneves75.github.io/farol/launch-en.mp4) · [Scripts and captions](tutorial/README.md)
 
 ## Run one job
 

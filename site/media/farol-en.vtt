@@ -1,0 +1,357 @@
+WEBVTT
+
+00:00:03.170 --> 00:00:06.157
+How do you know your agent returned the
+result you expected?
+
+00:00:06.357 --> 00:00:10.869
+We’ll submit a job to Farol, retrieve
+its result, and check each test by
+
+00:00:10.869 --> 00:00:11.178
+name.
+
+00:00:11.378 --> 00:00:15.572
+Open Terminal on your Mac, go to your
+home folder, and clone the project
+
+00:00:15.572 --> 00:00:17.927
+into a fresh directory with a short
+path.
+
+00:00:19.170 --> 00:00:23.457
+Use a standard account with the Xcode
+tools, Swift six, and Python three
+
+00:00:23.457 --> 00:00:24.631
+point nine or later.
+
+00:00:24.831 --> 00:00:26.431
+Check the free space on disk.
+
+00:00:26.631 --> 00:00:30.787
+The profile reserves twenty gibibytes
+and requires two more for working
+
+00:00:30.787 --> 00:00:31.133
+files.
+
+00:00:31.333 --> 00:00:35.955
+With room to spare, build the release
+executable using up to four parallel
+
+00:00:35.955 --> 00:00:36.325
+tasks.
+
+00:00:37.587 --> 00:00:38.526
+Run the demo.
+
+00:00:38.726 --> 00:00:43.270
+Farol opens a temporary queue, compiles
+a Swift program, and reads its
+
+00:00:43.270 --> 00:00:43.718
+report.
+
+00:00:43.918 --> 00:00:48.102
+Look for a successful job state, a test
+count of twelve, and twelve lines
+
+00:00:48.102 --> 00:00:49.742
+beginning with the word pass.
+
+00:00:49.942 --> 00:00:54.251
+The demo closes its processes and moves
+the temporary folder to the Trash.
+
+00:00:55.503 --> 00:00:56.868
+Compare these two checks.
+
+00:00:57.068 --> 00:00:59.671
+The first reads a sample Mac mini
+inventory.
+
+00:00:59.871 --> 00:01:02.986
+The second examines the computer where
+you run the command.
+
+00:01:03.186 --> 00:01:07.938
+If your Mac model or operating system
+build falls outside the list, Farol
+
+00:01:07.938 --> 00:01:09.607
+blocks host qualification.
+
+00:01:09.807 --> 00:01:12.282
+You can still continue with the local
+rehearsal.
+
+00:01:13.545 --> 00:01:16.532
+In your first terminal, select the
+example profile.
+
+00:01:16.732 --> 00:01:21.084
+The configuration command shows the
+destination and proposed changes.
+
+00:01:21.284 --> 00:01:22.201
+Review both.
+
+00:01:22.401 --> 00:01:26.385
+Replace the uppercase placeholder with
+the full value of the plan hash
+
+00:01:26.385 --> 00:01:27.564
+shown on your screen.
+
+00:01:27.764 --> 00:01:29.449
+Apply that plan and check again.
+
+00:01:29.649 --> 00:01:31.910
+The list of changes should now be
+empty.
+
+00:01:33.170 --> 00:01:35.389
+Start the coordinator in the first
+terminal.
+
+00:01:35.589 --> 00:01:38.042
+It records requests in a local
+database.
+
+00:01:38.242 --> 00:01:41.933
+Open a second terminal in the same
+directory and start the worker.
+
+00:01:42.133 --> 00:01:44.223
+Leave both processes in the foreground.
+
+00:01:44.423 --> 00:01:46.407
+Open a third terminal for commands.
+
+00:01:46.607 --> 00:01:50.426
+This rehearsal uses the same account
+for all three processes.
+
+00:01:51.670 --> 00:01:53.867
+In the third terminal, check service
+health.
+
+00:01:54.067 --> 00:01:56.563
+The worker needs to finish its first
+built-in test.
+
+00:01:56.763 --> 00:02:00.454
+If the service is still warming up,
+read the reasons and check again.
+
+00:02:00.654 --> 00:02:04.589
+Once it is healthy, save the current
+enrollment identifier, called the
+
+00:02:04.589 --> 00:02:04.921
+epoch.
+
+00:02:05.121 --> 00:02:08.427
+We’ll use it to address our next
+requests to this installation.
+
+00:02:09.670 --> 00:02:12.763
+Submit the built-in test with an
+identifier you choose.
+
+00:02:12.963 --> 00:02:14.478
+We’ll use the name on screen.
+
+00:02:14.678 --> 00:02:18.411
+The coordinator can reply while the job
+is still waiting in the queue.
+
+00:02:18.611 --> 00:02:20.958
+Check its status until the job
+finishes.
+
+00:02:21.158 --> 00:02:25.169
+Once the state shows success, retrieve
+the output file and its receipt.
+
+00:02:26.420 --> 00:02:29.748
+Suppose you lose your connection before
+the reply arrives.
+
+00:02:29.948 --> 00:02:32.913
+When you reconnect, check the same job
+identifier.
+
+00:02:33.113 --> 00:02:35.524
+Try submitting the identical request
+again.
+
+00:02:35.724 --> 00:02:38.071
+Farol returns the original record.
+
+00:02:38.271 --> 00:02:40.895
+Compare its attempt number and
+completion time.
+
+00:02:41.095 --> 00:02:44.679
+Choosing a new identifier could run the
+program a second time.
+
+00:02:45.920 --> 00:02:49.184
+Let’s switch from the built-in test to
+an example program.
+
+00:02:49.384 --> 00:02:53.608
+Stage the source folder and save the
+digest that identifies its contents.
+
+00:02:53.808 --> 00:02:57.072
+In a fresh rehearsal, try to run the
+bundle before approval.
+
+00:02:57.272 --> 00:02:58.659
+The server should refuse.
+
+00:02:58.859 --> 00:03:03.142
+This shows why uploading files and
+authorizing execution are separate
+
+00:03:03.142 --> 00:03:03.509
+steps.
+
+00:03:04.753 --> 00:03:06.886
+Ask the server to show the staged
+files.
+
+00:03:07.086 --> 00:03:09.476
+This example should have exactly one
+file.
+
+00:03:09.676 --> 00:03:10.998
+Read the local source.
+
+00:03:11.198 --> 00:03:13.886
+It adds three numbers and reverses
+their order.
+
+00:03:14.086 --> 00:03:18.182
+Compare the file’s digital fingerprint
+with its entry in the inspection
+
+00:03:18.182 --> 00:03:18.694
+response.
+
+00:03:18.894 --> 00:03:20.836
+Stop the review if anything differs.
+
+00:03:22.087 --> 00:03:26.064
+Only after reviewing the source,
+approve the bundle with both test names
+
+00:03:26.064 --> 00:03:27.100
+in the order shown.
+
+00:03:27.300 --> 00:03:29.732
+The program will run with the worker’s
+permissions.
+
+00:03:29.932 --> 00:03:33.836
+Submit the previously rejected request
+again and check its status.
+
+00:03:34.036 --> 00:03:37.343
+If the contents change, the new bundle
+needs a fresh review.
+
+00:03:38.587 --> 00:03:42.491
+After the job succeeds, use the Python
+client to fetch its result.
+
+00:03:42.691 --> 00:03:47.462
+Supply the rehearsal mode, enrollment
+identifier, saved digest, and test
+
+00:03:47.462 --> 00:03:47.854
+names.
+
+00:03:48.054 --> 00:03:50.998
+Each trailing backslash continues the
+same command.
+
+00:03:51.198 --> 00:03:55.539
+The client compares the returned data
+with the exact report you expected
+
+00:03:55.539 --> 00:03:57.086
+before submitting the job.
+
+00:03:58.337 --> 00:04:00.129
+Now test the verifier itself.
+
+00:04:00.329 --> 00:04:03.721
+Repeat the check, this time expecting
+only the sum test.
+
+00:04:03.921 --> 00:04:07.654
+The client should reject the result
+because the expected list changed.
+
+00:04:07.854 --> 00:04:09.774
+Check the original job’s status.
+
+00:04:09.974 --> 00:04:11.382
+It still shows success.
+
+00:04:11.582 --> 00:04:15.762
+You just tested the verification step
+without running the program a second
+
+00:04:15.762 --> 00:04:16.041
+time.
+
+00:04:17.295 --> 00:04:18.255
+Pause the queue.
+
+00:04:18.455 --> 00:04:21.463
+Confirm there are no active, queued, or
+held jobs.
+
+00:04:21.663 --> 00:04:25.140
+Stop the worker first, then the
+coordinator, using the keys shown.
+
+00:04:25.340 --> 00:04:27.495
+Run the test suite in the third
+terminal.
+
+00:04:27.695 --> 00:04:31.980
+In disposable directories, it tests a
+wrong key, restores the valid
+
+00:04:31.980 --> 00:04:34.564
+backup, and executes a new job
+afterward.
+
+00:04:35.795 --> 00:04:38.526
+Preview the installer without changing
+the machine.
+
+00:04:38.726 --> 00:04:42.246
+This rehearsal showed how to run and
+verify local jobs.
+
+00:04:42.446 --> 00:04:46.816
+Before using a Mac mini as a server,
+qualify its operating system build,
+
+00:04:46.816 --> 00:04:50.168
+signed software, separate accounts, and
+private network.
+
+00:04:50.368 --> 00:04:54.764
+Test unlocking after restart, restoring
+from backup, and continuous
+
+00:04:54.764 --> 00:04:56.832
+operation for seventy-two hours.
