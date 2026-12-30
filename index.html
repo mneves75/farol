@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta property="csp-nonce" content="">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; connect-src 'none'; script-src 'self'; style-src 'self'; frame-src 'none'">
+<meta name="referrer" content="no-referrer"><meta name="color-scheme" content="light dark">
+<title>Farol — Seu Mac mini, seu servidor</title><meta name="description" content="Envie tarefas de IA ao seu Mac mini, feche o notebook e volte para conferir cada teste. Um servidor privado em Swift, com fila local e acesso via MCP.">
+<link rel="canonical" href="https://mneves75.github.io/farol/"><link rel="alternate" hreflang="pt-BR" href="https://mneves75.github.io/farol/"><link rel="alternate" hreflang="en-US" href="https://mneves75.github.io/farol/en/"><link rel="alternate" hreflang="x-default" href="https://mneves75.github.io/farol/">
+<meta property="og:title" content="Farol — Seu Mac mini, seu servidor"><meta property="og:type" content="website"><meta property="og:url" content="https://mneves75.github.io/farol/"><meta property="og:description" content="Envie tarefas de IA ao seu Mac mini, feche o notebook e volte para conferir cada teste. Um servidor privado em Swift, com fila local e acesso via MCP."><meta property="og:image" content="https://mneves75.github.io/farol/farol-pt.webp">
+<link rel="icon" href="./mark.svg"><link rel="preload" href="./geist.woff2" as="font" type="font/woff2" crossorigin>
+<script src="./theme.js"></script><link rel="stylesheet" href="./style.css"><script type="module" src="./main.js"></script>
+</head>
+<body id="top"><a href="#main" class="skip">Ir ao conteúdo</a>
+<header><div class="wrap head"><a class="brand" href="#top"><img src="./mark.svg" width="36" height="36" alt="">Farol</a>
+<nav><a href="#flow">Como funciona</a><a href="#tutorial">Tutorial</a><a href="#guide">Documentação</a></nav>
+<div class="tools"><a id="locale" href="./en/" hreflang="en-US" aria-label="Switch to English"><svg class="icon globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2c6 6 6 14 0 20-6-6-6-14 0-20"/></svg>EN</a>
+<button id="theme" aria-label="Alternar tema"><svg class="icon moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M20.8 14.2A9.2 9.2 0 0 1 9.8 3.1a9.1 9.1 0 1 0 11 11.1Z"/></svg><svg class="icon sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M16 12a4 4 0 1 0-8 0 4 4 0 1 0 8 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button>
+<a class="github" href="https://github.com/mneves75/farol">GitHub <svg class="icon out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg></a></div></div></header>
+<main id="main">
+<section class="wrap hero"><div class="lead"><div class="eyebrow"><i></i>Servidor privado para macOS</div>
+<h1>Seu Mac mini,<br>seu servidor<em>.</em></h1>
+<p>Envie tarefas de IA, feche o notebook e volte para conferir cada teste. O Farol mantém a fila e os resultados no seu Mac.</p>
+<div class="actions"><a class="primary" href="#start">Começar agora <svg class="icon arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a><a class="second" href="#tutorial"><svg class="icon play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="m8 5 11 7-11 7Z"/></svg> Ver tutorial</a></div>
+</div>
+<div class="machine" aria-hidden="true"><img src="./mini.svg" fetchpriority="high" alt="" width="700" height="540">
+<div class="chip">ARM64 <b>+</b> SWIFT</div><div class="job"><div class="check"><svg class="icon check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg></div><div><small>first-job</small><strong>12 de 12 testes</strong></div><div class="bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+</div></section>
+<div class="cert"><div class="wrap facts"><span><svg class="icon terminal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="m4 6 6 6-6 6m9 0h7"/></svg>Swift + SQLite</span><span><svg class="icon network" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 15h7v6H3zm11 0h7v6h-7zM9 3h6v6H9zm3 6v3m-6 3v-3h12v3"/></svg>CLI e MCP</span><span><svg class="icon shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 2 4 5v6c0 5 4 9 8 11 4-2 8-6 8-11V5ZM8 11l3 3 5-5"/></svg>Execução local</span><span><svg class="icon books" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 4h7v16H3zM13 5l5-1 3 15-5 1z"/></svg>Licença MIT</span></div></div>
+<section id="flow" class="wrap section">
+<div class="eyebrow">Como funciona</div>
+<h2>Do pedido ao comprovante.</h2>
+<ui-tabs default-value="0"><ui-tabs-list aria-label="Etapas da tarefa"><ui-tabs-tab value="0"><button>Enviar</button></ui-tabs-tab><ui-tabs-tab value="1"><button>Executar</button></ui-tabs-tab><ui-tabs-tab value="2"><button>Conferir</button></ui-tabs-tab></ui-tabs-list>
+<ui-tabs-panel value="0"><div><h3>O agente envia uma tarefa</h3><p>O cliente consulta as capacidades do Mac e usa um identificador único. A fila local registra o pedido antes de responder.</p></div><div class="console"><small><svg class="icon terminal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="m4 6 6 6-6 6m9 0h7"/></svg> Exemplo de saída</small><pre><code><b>$ ./farol submit &quot;$epoch&quot; first-job canary</b>
+
+&quot;id&quot;: &quot;first-job&quot;,
+&quot;state&quot;: &quot;queued&quot;,
+&quot;attempt&quot;: 0</code></pre></div></ui-tabs-panel><ui-tabs-panel value="1"><div><h3>O Mac assume o trabalho</h3><p>O executor compila e roda o programa. Se a conexão cair, consulte o mesmo pedido. Uma execução incerta fica retida para revisão.</p></div><div class="console"><small><svg class="icon terminal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="m4 6 6 6-6 6m9 0h7"/></svg> Exemplo de saída</small><pre><code><b>$ ./farol status first-job</b>
+
+&quot;id&quot;: &quot;first-job&quot;,
+&quot;state&quot;: &quot;running&quot;,
+&quot;attempt&quot;: 1</code></pre></div></ui-tabs-panel><ui-tabs-panel value="2"><div><h3>Você confere a entrega</h3><p>Após o estado succeeded, use o cliente para conferir os testes, a origem da execução e o conteúdo do arquivo recebido.</p><a class="link" href="https://github.com/mneves75/farol/blob/main/docs/CLIENT.md#verify-a-native-result-independently">Verificar com o cliente <svg class="icon out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg></a></div><div class="console"><small><svg class="icon terminal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="m4 6 6 6-6 6m9 0h7"/></svg> Exemplo de saída</small><pre><code><b>$ ./farol status first-job</b>
+
+&quot;state&quot;: &quot;succeeded&quot;,
+&quot;receipt&quot;: {
+  &quot;testCount&quot;: 12,
+  &quot;mode&quot;: &quot;rehearsal&quot;
+}</code></pre></div></ui-tabs-panel></ui-tabs></section>
+<section class="band" id="start"><div class="wrap section split"><div><div class="eyebrow">Ensaio local</div><h2>Teste no seu Mac.</h2>
+<p>Use uma conta comum, Swift 6, as ferramentas do Xcode e 22 GiB livres. A demonstração roda em uma pasta temporária sem instalar serviços.</p><a class="link" href="https://github.com/mneves75/farol#run-one-job">Guia de início <svg class="icon out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg></a></div>
+<div><div class="console"><small><svg class="icon terminal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="m4 6 6 6-6 6m9 0h7"/></svg> Terminal <button class="copy" data-copy="Copiar" aria-label="Copiar comandos"><svg class="icon copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M9 8h10a2 2 0 0 1 2 2v10a1 1 0 0 1-1 1H10a2 2 0 0 1-2-2V9a1 1 0 0 1 1-1Zm7-4H5a1 1 0 0 0-1 1v11"/></svg><span>Copiar</span></button></small><pre><code>git clone https://github.com/mneves75/farol.git
+cd farol
+swift build -c release -j 4
+./farol demo</code></pre></div>
+<p class="small"><span id="copy-status" role="status"></span>Procure o estado succeeded e 12 linhas PASS.</p></div></div></section>
+<section class="wrap section" id="tutorial"><div class="eyebrow">Tutorial em vídeo</div>
+<div class="film-head"><h2>Acompanhe no Terminal.</h2>
+<a class="preview" href="./launch-pt.mp4" aria-haspopup="dialog"><svg class="icon play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="m8 5 11 7-11 7Z"/></svg>Filme de lançamento · 20 s</a></div>
+<div class="lesson"><video controls preload="none" playsinline aria-label="Farol — Seu Mac mini, seu servidor" poster="./farol-pt.webp" src="./farol-pt.mp4"><track kind="captions" src="./farol-pt.vtt" srclang="pt-BR" label="Português"></video>
+<div class="chapters" aria-label="Capítulos"><button class="chapter" data-time="0"><time>0:00</time>Um trabalho verificável</button><button class="chapter" data-time="19.833333333333332"><time>0:19</time>Prepare o Mac</button><button class="chapter" data-time="38.958333333333336"><time>0:38</time>Doze testes reais</button><button class="chapter" data-time="56.291666666666664"><time>0:56</time>Qual Mac foi avaliado?</button><button class="chapter" data-time="74.20833333333333"><time>1:14</time>Revise antes de aplicar</button><button class="chapter" data-time="94.45833333333333"><time>1:34</time>Três terminais, uma fila</button><button class="chapter" data-time="113.16666666666667"><time>1:53</time>Confira a saúde</button><button class="chapter" data-time="134.5"><time>2:14</time>Envie o primeiro pedido</button><button class="chapter" data-time="152.83333333333334"><time>2:32</time>Retome sem duplicar</button><button class="chapter" data-time="173.25"><time>2:53</time>Uma recusa intencional</button><button class="chapter" data-time="193.04166666666666"><time>3:13</time>Inspecione o código</button><button class="chapter" data-time="212"><time>3:32</time>Autorize os dois testes</button><button class="chapter" data-time="229.25"><time>3:49</time>Confira o comprovante</button><button class="chapter" data-time="247.16666666666666"><time>4:07</time>Provoque uma divergência</button><button class="chapter" data-time="267.7083333333333"><time>4:27</time>Ensaie a recuperação</button><button class="chapter" data-time="288.25"><time>4:48</time>Prepare o Mac mini</button></div></div>
+<div class="resources"><a href="./farol-pt.mp4" download>Baixar vídeo ↓</a><a href="./farol-pt.vtt" download>Legendas ↓</a></div>
+<details><summary>Transcrição e comandos</summary><article><h3>0:00 · Um trabalho verificável</h3><p>Como saber se o seu agente entregou o resultado esperado? Vamos enviar uma tarefa ao Farol, recuperar o resultado e conferir cada teste pelo nome. No Terminal do Mac, entre na sua pasta pessoal e clone o projeto. Use uma pasta nova, com caminho curto, para o ensaio local.</p><pre>$ cd ~
+$ git clone https://github.com/mneves75/farol.git
+$ cd farol
+$ pwd</pre></article><article><h3>0:19 · Prepare o Mac</h3><p>Use uma conta comum, com as ferramentas do Xcode, Swift seis e Python três ponto nove ou mais recente. Confira o espaço livre no disco. O perfil reserva vinte gibibytes e exige mais dois para trabalhar. Com essa margem disponível, compile o executável usando até quatro tarefas em paralelo.</p><pre>$ swift --version
+$ python3 --version
+$ df -h .
+$ swift build -c release -j 4</pre></article><article><h3>0:38 · Doze testes reais</h3><p>Execute a demonstração. O Farol abre uma fila temporária, compila um programa em Swift e lê o relatório. Procure o estado de sucesso, a contagem de doze testes e doze linhas de aprovação. A demonstração encerra os processos e manda a pasta temporária para a Lixeira.</p><pre>$ ./farol demo
+# ...
+PASS sum
+PASS product
+# ...
+PASS utf8
+PASS overflow</pre></article><article><h3>0:56 · Qual Mac foi avaliado?</h3><p>Compare duas consultas. A primeira lê o inventário de um Mac mini fictício. A segunda examina o computador onde você acabou de executar o comando. Se o seu modelo ou a versão do sistema estiver fora da lista, o Farol bloqueia a qualificação. Ainda podemos continuar o ensaio local.</p><pre>$ ./farol simulate &lt; examples/mini.json
+# &quot;source&quot;: &quot;simulation&quot;
+$ ./farol plan
+# &quot;source&quot;: &quot;live&quot;
+# &quot;canApply&quot;: false</pre></article><article><h3>1:14 · Revise antes de aplicar</h3><p>No primeiro terminal, selecione o perfil de exemplo. O comando de configuração mostra o caminho e a lista de mudanças. Confira os dois. Substitua o texto em maiúsculas pelo valor completo do campo de confirmação exibido na tela. Aplique esse plano e consulte de novo. A lista de mudanças deve estar vazia.</p><pre># A
+$ profile=examples/desired-state.json
+$ ./farol configure &quot;$profile&quot;
+$ ./farol apply &quot;$profile&quot; PLAN_HASH
+$ ./farol configure &quot;$profile&quot;
+# &quot;changes&quot;: []</pre></article><article><h3>1:34 · Três terminais, uma fila</h3><p>Ainda no primeiro terminal, inicie o coordenador. Ele registra os pedidos no banco local. Abra um segundo terminal na mesma pasta e inicie o executor. Deixe os dois em primeiro plano. Abra um terceiro terminal para enviar comandos. Neste ensaio, todos os processos usam a mesma conta.</p><pre># A
+$ ./farol serve
+# B
+$ cd ~/farol
+$ ./farol worker
+# C
+$ cd ~/farol</pre></article><article><h3>1:53 · Confira a saúde</h3><p>No terceiro terminal, consulte a saúde do serviço. O executor precisa concluir o primeiro teste de referência. Se o serviço ainda não estiver pronto, leia os motivos e consulte novamente. Quando estiver saudável, guarde o identificador da instalação, chamado de época. Vamos usá-lo para enviar os próximos pedidos à fila correta.</p><pre>$ ./farol doctor
+# &quot;healthy&quot;: true
+$ ./farol capabilities
+$ caps=$(./farol capabilities)
+$ epoch=$(plutil -extract epoch raw - &lt;&lt;&lt; &quot;$caps&quot;)
+$ echo &quot;$epoch&quot;</pre></article><article><h3>2:14 · Envie o primeiro pedido</h3><p>Agora envie o teste de referência com um identificador escolhido por você. Vamos usar o nome que aparece na tela. O coordenador pode responder enquanto o pedido ainda está na fila. Consulte o estado até o trabalho terminar. Só depois do sucesso, busque o arquivo e o comprovante.</p><pre>$ ./farol submit &quot;$epoch&quot; first-job canary
+$ ./farol status first-job
+# &quot;state&quot;: &quot;succeeded&quot;
+$ ./farol artifact first-job
+# &quot;testCount&quot;: 12</pre></article><article><h3>2:32 · Retome sem duplicar</h3><p>Imagine que a conexão caiu antes de chegar a resposta. Consulte o mesmo identificador ao voltar. Experimente repetir o pedido sem mudar nada. O Farol devolve o registro original. Compare o número da tentativa e o horário de conclusão. Criar outro identificador poderia executar o programa duas vezes.</p><pre>$ ./farol status first-job
+$ ./farol submit &quot;$epoch&quot; first-job canary
+# &quot;attempt&quot;: 1
+# &quot;state&quot;: &quot;succeeded&quot;</pre></article><article><h3>2:53 · Uma recusa intencional</h3><p>Vamos trocar o teste interno por um programa de exemplo. Envie a pasta e guarde o resumo digital do conteúdo. Em um ensaio novo, tente executar esse pacote antes da aprovação. O servidor deve recusar o pedido. Essa resposta confirma que enviar arquivos e autorizar sua execução são etapas distintas.</p><pre>$ stage=$(./farol stage &quot;$epoch&quot; examples/SwiftJob)
+$ d=$(plutil -extract digest raw - &lt;&lt;&lt; &quot;$stage&quot;)
+$ echo &quot;$d&quot;
+$ ./farol submit &quot;$epoch&quot; sample swift.test &quot;$d&quot;
+# &quot;error&quot;: &quot;approval_required&quot;</pre></article><article><h3>3:13 · Inspecione o código</h3><p>Peça ao servidor a lista de arquivos recebidos. Neste exemplo, deve haver um único arquivo. Leia o código local. Ele soma três números e inverte a sequência. Compare o resumo digital desse arquivo com o valor correspondente na inspeção. Se houver qualquer diferença, interrompa a revisão.</p><pre>$ ./farol inspect &quot;$d&quot;
+$ cat examples/SwiftJob/main.swift
+# [2, 3, 5]  -&gt;  10
+# [2, 3, 5]  -&gt;  [5, 3, 2]
+$ shasum -a 256 examples/SwiftJob/main.swift</pre></article><article><h3>3:32 · Autorize os dois testes</h3><p>Só depois de conferir o código, aprove o pacote com os dois nomes de teste, na ordem exibida. O programa vai usar as permissões do executor. Envie outra vez o pedido que foi recusado e consulte o estado. Se o conteúdo mudar, será necessário revisar o novo pacote.</p><pre>$ ./farol approve &quot;$epoch&quot; &quot;$d&quot; swift.test sum,reverse
+$ ./farol submit &quot;$epoch&quot; sample swift.test &quot;$d&quot;
+$ ./farol status sample
+# &quot;state&quot;: &quot;succeeded&quot;
+# &quot;passed&quot;: [&quot;sum&quot;, &quot;reverse&quot;]</pre></article><article><h3>3:49 · Confira o comprovante</h3><p>Depois do sucesso, use o cliente em Python para buscar o resultado. Informe o modo local, o identificador da instalação, o resumo que você guardou e os nomes dos testes. A barra no fim da linha continua o comando. O cliente compara os dados recebidos com o relatório que você esperava.</p><pre>$ bin=.build/release/farold
+$ python3 -B client/farol.py --local &quot;$bin&quot; \
+    verify sample --origin rehearsal \
+    --epoch &quot;$epoch&quot; --digest &quot;$d&quot; \
+    --tests sum,reverse
+# &quot;verified&quot;: true</pre></article><article><h3>4:07 · Provoque uma divergência</h3><p>Faça uma contraprova. Repita a verificação, agora pedindo apenas o teste de soma. O cliente deve rejeitar o resultado porque a lista esperada mudou. Consulte o estado da tarefa original. Ela continua concluída com sucesso. Você acabou de testar a conferência sem executar o programa pela segunda vez.</p><pre>$ python3 -B client/farol.py --local &quot;$bin&quot; \
+    verify sample --origin rehearsal \
+    --epoch &quot;$epoch&quot; --digest &quot;$d&quot; \
+    --tests sum
+# &quot;verified&quot;: false
+$ ./farol status sample
+# &quot;state&quot;: &quot;succeeded&quot;</pre></article><article><h3>4:27 · Ensaie a recuperação</h3><p>Pause a fila. Verifique se não há tarefas ativas, pendentes ou retidas. Encerre primeiro o executor e depois o coordenador com as teclas indicadas. Execute a suíte no terceiro terminal. Em pastas temporárias, ela testa a restauração com uma chave incorreta, recupera a cópia válida e executa uma nova tarefa.</p><pre>$ ./farol drain
+$ ./farol doctor
+# active = 0, queued = 0, held = 0
+# B: Ctrl+C
+# A: Ctrl+C
+# C
+$ ./tests/verify.zsh</pre></article><article><h3>4:48 · Prepare o Mac mini</h3><p>Veja a prévia do instalador sem alterar a máquina. O ensaio mostrou como executar e conferir tarefas localmente. Antes de usar o Mac mini como servidor, valide a versão do sistema, a assinatura, as contas separadas e a rede privada. Teste também o desbloqueio após reiniciar, a recuperação e a operação por setenta e duas horas.</p><pre>$ ./deployment/farol-install.zsh preview &quot;$PWD/$bin&quot;
+# OFFLINE PREVIEW only.
+# docs/DEPLOY.md
+# docs/CLIENT.md
+# DRILLS.md</pre></article></details>
+<dialog aria-labelledby="film-title"><div class="film-head"><h3 id="film-title">Farol em 20 segundos</h3>
+<form method="dialog"><button autofocus>Fechar ×</button></form></div>
+<video aria-labelledby="film-title" aria-describedby="film-description" controls playsinline preload="none" src="./launch-pt.mp4"></video>
+<p id="film-description">Com trilha instrumental, o filme mostra o comando ./farol demo, os 12 testes aprovados e a marca Farol.</p>
+<a class="link" href="./launch-pt.mp4" download>Baixar filme ↓</a></dialog></section>
+<section class="band" id="guide"><div class="wrap section"><div class="eyebrow">Documentação</div><h2>Do ensaio ao servidor.</h2>
+<p>O ensaio local foi verificado. A instalação permanente ainda requer validação em um Mac mini dedicado. Guias em inglês.</p>
+<div class="guides"><a href="https://github.com/mneves75/farol/blob/main/docs/OPERATIONS.md"><svg class="icon terminal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="m4 6 6 6-6 6m9 0h7"/></svg><svg class="icon out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg><h3>Operação e recuperação</h3><p>Fila, aprovações e cópias criptografadas.</p></a><a href="https://github.com/mneves75/farol/blob/main/docs/CLIENT.md"><svg class="icon network" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 15h7v6H3zm11 0h7v6h-7zM9 3h6v6H9zm3 6v3m-6 3v-3h12v3"/></svg><svg class="icon out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg><h3>Conecte seu agente</h3><p>Cliente MCP, SSH e monitoramento.</p></a><a href="https://github.com/mneves75/farol/blob/main/docs/DEPLOY.md"><svg class="icon shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 2 4 5v6c0 5 4 9 8 11 4-2 8-6 8-11V5ZM8 11l3 3 5-5"/></svg><svg class="icon out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg><h3>Antes de instalar</h3><p>Assinatura, contas e testes no Mac mini.</p></a></div>
+</div></section>
+<section class="wrap section split"><div><div class="eyebrow">FAQ</div><h2>Dúvidas comuns.</h2></div>
+<ui-accordion aria-label="FAQ"><ui-accordion-item value="q0"><ui-accordion-header><h3><ui-accordion-trigger><button aria-expanded="false">Preciso de um Mac mini para testar?<svg class="icon plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button></ui-accordion-trigger></h3></ui-accordion-header><ui-accordion-panel><p>O ensaio funciona em outro Mac com Apple silicon e as ferramentas de desenvolvimento. A instalação permanente exige um Mac mini qualificado, contas separadas e uma versão assinada.</p></ui-accordion-panel></ui-accordion-item><ui-accordion-item value="q1"><ui-accordion-header><h3><ui-accordion-trigger><button aria-expanded="false">Qual versão do macOS está qualificada?<svg class="icon plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button></ui-accordion-trigger></h3></ui-accordion-header><ui-accordion-panel><p>A versão 27.3 é a referência de laboratório. A 27.3.1 (26C91) é candidata à qualificação. O ensaio local passou no macOS 27.4, em um MacBook Pro. Nenhum desses resultados certifica um servidor em produção.</p></ui-accordion-panel></ui-accordion-item><ui-accordion-item value="q2"><ui-accordion-header><h3><ui-accordion-trigger><button aria-expanded="false">Posso executar código de terceiros?<svg class="icon plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button></ui-accordion-trigger></h3></ui-accordion-header><ui-accordion-panel><p>A execução nativa exige revisão. O programa herda as permissões do executor. A opção Linux fica desativada até que o operador valide o isolamento e a limpeza do ambiente.</p></ui-accordion-panel></ui-accordion-item><ui-accordion-item value="q3"><ui-accordion-header><h3><ui-accordion-trigger><button aria-expanded="false">O que acontece se faltar energia?<svg class="icon plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button></ui-accordion-trigger></h3></ui-accordion-header><ui-accordion-panel><p>A fila fica no SQLite. Após uma interrupção, o operador precisa conferir tarefas em andamento antes de tentar de novo. O FileVault pode exigir desbloqueio humano.</p></ui-accordion-panel></ui-accordion-item><ui-accordion-item value="q4"><ui-accordion-header><h3><ui-accordion-trigger><button aria-expanded="false">Como conectar um agente?<svg class="icon plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button></ui-accordion-trigger></h3></ui-accordion-header><ui-accordion-panel><p>O cliente local fala JSON e MCP por entrada e saída padrão. Para acesso remoto, configure uma rota SSH privada e restrita. O agente não recebe um terminal administrativo.</p></ui-accordion-panel></ui-accordion-item></ui-accordion>
+</section></main><footer><div class="wrap"><a class="brand" href="#top"><img src="./mark.svg" width="36" height="36" alt="">Farol</a><a href="https://github.com/mneves75/farol/blob/main/SECURITY.md">Segurança</a><a href="https://github.com/mneves75/farol/blob/main/LICENSE">MIT</a><a href="https://github.com/mneves75/farol">GitHub <svg class="icon out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg></a></div></footer></body></html>

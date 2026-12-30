@@ -1,0 +1,359 @@
+WEBVTT
+
+00:00:03.170 --> 00:00:06.370
+Como saber se o seu agente entregou o
+resultado esperado?
+
+00:00:06.570 --> 00:00:10.724
+Vamos enviar uma tarefa ao Farol,
+recuperar o resultado e conferir cada
+
+00:00:10.724 --> 00:00:11.647
+teste pelo nome.
+
+00:00:11.847 --> 00:00:15.602
+No Terminal do Mac, entre na sua pasta
+pessoal e clone o projeto.
+
+00:00:15.802 --> 00:00:19.023
+Use uma pasta nova, com caminho curto,
+para o ensaio local.
+
+00:00:20.253 --> 00:00:24.756
+Use uma conta comum, com as ferramentas
+do Xcode, Swift seis e Python três
+
+00:00:24.756 --> 00:00:26.376
+ponto nove ou mais recente.
+
+00:00:26.576 --> 00:00:28.581
+Confira o espaço livre no disco.
+
+00:00:28.781 --> 00:00:32.685
+O perfil reserva vinte gibibytes e
+exige mais dois para trabalhar.
+
+00:00:32.885 --> 00:00:37.391
+Com essa margem disponível, compile o
+executável usando até quatro tarefas
+
+00:00:37.391 --> 00:00:38.112
+em paralelo.
+
+00:00:39.378 --> 00:00:41.127
+Execute a demonstração.
+
+00:00:41.327 --> 00:00:45.359
+O Farol abre uma fila temporária,
+compila um programa em Swift e lê o
+
+00:00:45.359 --> 00:00:45.935
+relatório.
+
+00:00:46.135 --> 00:00:50.444
+Procure o estado de sucesso, a contagem
+de doze testes e doze linhas de
+
+00:00:50.444 --> 00:00:51.042
+aprovação.
+
+00:00:51.242 --> 00:00:55.033
+A demonstração encerra os processos e
+manda a pasta temporária para a
+
+00:00:55.033 --> 00:00:55.466
+Lixeira.
+
+00:00:56.712 --> 00:00:58.312
+Compare duas consultas.
+
+00:00:58.512 --> 00:01:01.221
+A primeira lê o inventário de um Mac
+mini fictício.
+
+00:01:01.421 --> 00:01:05.539
+A segunda examina o computador onde
+você acabou de executar o comando.
+
+00:01:05.739 --> 00:01:09.472
+Se o seu modelo ou a versão do sistema
+estiver fora da lista, o Farol
+
+00:01:09.472 --> 00:01:10.752
+bloqueia a qualificação.
+
+00:01:10.952 --> 00:01:13.363
+Ainda podemos continuar o ensaio local.
+
+00:01:14.628 --> 00:01:17.572
+No primeiro terminal, selecione o
+perfil de exemplo.
+
+00:01:17.772 --> 00:01:21.463
+O comando de configuração mostra o
+caminho e a lista de mudanças.
+
+00:01:21.663 --> 00:01:22.857
+Confira os dois.
+
+00:01:23.057 --> 00:01:26.946
+Substitua o texto em maiúsculas pelo
+valor completo do campo de
+
+00:01:26.946 --> 00:01:28.647
+confirmação exibido na tela.
+
+00:01:28.847 --> 00:01:31.193
+Aplique esse plano e consulte de novo.
+
+00:01:31.393 --> 00:01:33.633
+A lista de mudanças deve estar vazia.
+
+00:01:34.878 --> 00:01:37.694
+Ainda no primeiro terminal, inicie o
+coordenador.
+
+00:01:37.894 --> 00:01:40.347
+Ele registra os pedidos no banco local.
+
+00:01:40.547 --> 00:01:43.982
+Abra um segundo terminal na mesma pasta
+e inicie o executor.
+
+00:01:44.182 --> 00:01:46.230
+Deixe os dois em primeiro plano.
+
+00:01:46.430 --> 00:01:49.075
+Abra um terceiro terminal para enviar
+comandos.
+
+00:01:49.275 --> 00:01:52.347
+Neste ensaio, todos os processos usam a
+mesma conta.
+
+00:01:53.587 --> 00:01:56.680
+No terceiro terminal, consulte a saúde
+do serviço.
+
+00:01:56.880 --> 00:02:00.379
+O executor precisa concluir o primeiro
+teste de referência.
+
+00:02:00.579 --> 00:02:04.487
+Se o serviço ainda não estiver pronto,
+leia os motivos e consulte
+
+00:02:04.487 --> 00:02:05.080
+novamente.
+
+00:02:05.280 --> 00:02:09.622
+Quando estiver saudável, guarde o
+identificador da instalação, chamado de
+
+00:02:09.622 --> 00:02:09.974
+época.
+
+00:02:10.174 --> 00:02:13.651
+Vamos usá-lo para enviar os próximos
+pedidos à fila correta.
+
+00:02:14.920 --> 00:02:19.421
+Agora envie o teste de referência com
+um identificador escolhido por você.
+
+00:02:19.621 --> 00:02:21.904
+Vamos usar o nome que aparece na tela.
+
+00:02:22.104 --> 00:02:26.029
+O coordenador pode responder enquanto o
+pedido ainda está na fila.
+
+00:02:26.229 --> 00:02:28.725
+Consulte o estado até o trabalho
+terminar.
+
+00:02:28.925 --> 00:02:31.997
+Só depois do sucesso, busque o arquivo
+e o comprovante.
+
+00:02:33.253 --> 00:02:36.304
+Imagine que a conexão caiu antes de
+chegar a resposta.
+
+00:02:36.504 --> 00:02:39.149
+Consulte o mesmo identificador ao
+voltar.
+
+00:02:39.349 --> 00:02:42.272
+Experimente repetir o pedido sem mudar
+nada.
+
+00:02:42.472 --> 00:02:44.797
+O Farol devolve o registro original.
+
+00:02:44.997 --> 00:02:48.133
+Compare o número da tentativa e o
+horário de conclusão.
+
+00:02:48.333 --> 00:02:52.429
+Criar outro identificador poderia
+executar o programa duas vezes.
+
+00:02:53.670 --> 00:02:56.635
+Vamos trocar o teste interno por um
+programa de exemplo.
+
+00:02:56.835 --> 00:02:59.907
+Envie a pasta e guarde o resumo digital
+do conteúdo.
+
+00:03:00.107 --> 00:03:04.097
+Em um ensaio novo, tente executar esse
+pacote antes da aprovação.
+
+00:03:04.297 --> 00:03:06.537
+O servidor deve recusar o pedido.
+
+00:03:06.737 --> 00:03:11.155
+Essa resposta confirma que enviar
+arquivos e autorizar sua execução são
+
+00:03:11.155 --> 00:03:12.198
+etapas distintas.
+
+00:03:13.462 --> 00:03:16.342
+Peça ao servidor a lista de arquivos
+recebidos.
+
+00:03:16.542 --> 00:03:18.867
+Neste exemplo, deve haver um único
+arquivo.
+
+00:03:19.067 --> 00:03:20.539
+Leia o código local.
+
+00:03:20.739 --> 00:03:23.427
+Ele soma três números e inverte a
+sequência.
+
+00:03:23.627 --> 00:03:27.533
+Compare o resumo digital desse arquivo
+com o valor correspondente na
+
+00:03:27.533 --> 00:03:28.043
+inspeção.
+
+00:03:28.243 --> 00:03:31.166
+Se houver qualquer diferença,
+interrompa a revisão.
+
+00:03:32.420 --> 00:03:36.567
+Só depois de conferir o código, aprove
+o pacote com os dois nomes de
+
+00:03:36.567 --> 00:03:38.009
+teste, na ordem exibida.
+
+00:03:38.209 --> 00:03:40.876
+O programa vai usar as permissões do
+executor.
+
+00:03:41.076 --> 00:03:44.767
+Envie outra vez o pedido que foi
+recusado e consulte o estado.
+
+00:03:44.967 --> 00:03:48.423
+Se o conteúdo mudar, será necessário
+revisar o novo pacote.
+
+00:03:49.670 --> 00:03:53.425
+Depois do sucesso, use o cliente em
+Python para buscar o resultado.
+
+00:03:53.625 --> 00:03:57.719
+Informe o modo local, o identificador
+da instalação, o resumo que você
+
+00:03:57.719 --> 00:03:59.449
+guardou e os nomes dos testes.
+
+00:03:59.649 --> 00:04:01.995
+A barra no fim da linha continua o
+comando.
+
+00:04:02.195 --> 00:04:06.334
+O cliente compara os dados recebidos
+com o relatório que você esperava.
+
+00:04:07.587 --> 00:04:09.016
+Faça uma contraprova.
+
+00:04:09.216 --> 00:04:12.864
+Repita a verificação, agora pedindo
+apenas o teste de soma.
+
+00:04:13.064 --> 00:04:16.947
+O cliente deve rejeitar o resultado
+porque a lista esperada mudou.
+
+00:04:17.147 --> 00:04:19.536
+Consulte o estado da tarefa original.
+
+00:04:19.736 --> 00:04:21.955
+Ela continua concluída com sucesso.
+
+00:04:22.155 --> 00:04:26.625
+Você acabou de testar a conferência sem
+executar o programa pela segunda
+
+00:04:26.625 --> 00:04:26.870
+vez.
+
+00:04:28.128 --> 00:04:29.131
+Pause a fila.
+
+00:04:29.331 --> 00:04:32.808
+Verifique se não há tarefas ativas,
+pendentes ou retidas.
+
+00:04:33.008 --> 00:04:36.965
+Encerre primeiro o executor e depois o
+coordenador com as teclas
+
+00:04:36.965 --> 00:04:37.573
+indicadas.
+
+00:04:37.773 --> 00:04:40.141
+Execute a suíte no terceiro terminal.
+
+00:04:40.341 --> 00:04:44.521
+Em pastas temporárias, ela testa a
+restauração com uma chave incorreta,
+
+00:04:44.521 --> 00:04:47.424
+recupera a cópia válida e executa uma
+nova tarefa.
+
+00:04:48.670 --> 00:04:51.486
+Veja a prévia do instalador sem alterar
+a máquina.
+
+00:04:51.686 --> 00:04:55.398
+O ensaio mostrou como executar e
+conferir tarefas localmente.
+
+00:04:55.598 --> 00:04:59.714
+Antes de usar o Mac mini como servidor,
+valide a versão do sistema, a
+
+00:04:59.714 --> 00:05:02.595
+assinatura, as contas separadas e a
+rede privada.
+
+00:05:02.795 --> 00:05:07.282
+Teste também o desbloqueio após
+reiniciar, a recuperação e a operação
+por
+
+00:05:07.282 --> 00:05:08.555
+setenta e duas horas.
