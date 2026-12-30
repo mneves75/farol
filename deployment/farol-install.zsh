@@ -90,7 +90,8 @@ authorize_release() {
   done
   volume=$(/usr/sbin/diskutil info -plist /System/Volumes/Data | /usr/bin/plutil -extract VolumeUUID raw -)
   [[ -n $volume ]] || fail "cannot identify installation"
-  identity=$(print -r -- "$volume $seen $(manifest | sha) $team $(sha "$key")" | sha)
+  release=$(manifest | sha)
+  identity=$(print -r -- "$volume $seen $release $team $(sha "$key")" | sha)
 }
 
 job_state() {
@@ -144,46 +145,122 @@ decision() {
   fi
 }
 
-typeset -a changes
-typeset identity phase report fingerprint journal
+typeset -a changes outstanding
+typeset -A confirmed
+typeset identity phase report fingerprint journal release previous target pending approved_plan
+
+# The manifest digest identifies the exact signed version, including the installer.
+replay() {
+  local header op stamp uid plan event item value steps step approved=''
+  IFS= read -r header || fail "incomplete receipt header"
+  if [[ $header == "farol.receipt.v1 "* ]]; then
+    fail "legacy receipt has no release version. Keep it and use the original signed kit. Reviewed target=$release"
+  fi
+  if [[ $header != "farol.receipt.v2 $identity $release" ]]; then
+    [[ $header =~ '^farol\.receipt\.v2 [a-f0-9]{64} ([a-f0-9]{64})$' ]] || fail "invalid receipt header"
+    fail "recorded release=$match[1] reviewed release=$release. Different release, installation or accounts. Use the original signed kit."
+  fi
+  phase=apply
+  while read -r op stamp uid plan event item value steps; do
+    [[ $stamp =~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$' &&
+       $uid == <1-> && $plan =~ '^[a-f0-9]{64}$' ]] ||
+      fail "damaged receipt requires operator review"
+    [[ $event == approved || ( -z $steps && $plan == $approved_plan ) ]] || fail "unbound event"
+    case $op:$event in
+      apply:approved|undo:approved)
+        target=$release
+        if [[ $op == undo ]]; then target=none; fi
+        [[ $item == "previous=$previous" && $value == "target=$target" &&
+           $phase != removed && ( $phase != undo || $op == undo ) ]] || fail "inconsistent approval"
+        [[ $steps == steps=* ]] || fail "missing approved steps"
+        outstanding=("${(@s:,:)${steps#steps=}}")
+        if [[ $steps == steps= ]]; then outstanding=(); fi
+        for step in $outstanding; do
+          [[ ${resources[(Ie)$step]} != 0 ]] || fail "unknown step"
+        done
+        [[ -z $pending || ( $op == $phase && $pending == ${outstanding[1]-} ) ]] || fail "pending step lost"
+        approved_plan=$plan
+        phase=$op
+        approved=$op ;;
+      apply:intent|undo:intent)
+        [[ $op == $approved && -n $item && $item == ${outstanding[1]-} && -z $value &&
+           ( -z $pending || $item == $pending ) ]] || fail "invalid intent"
+        pending=$item ;;
+      apply:verified|undo:verified)
+        [[ $op == $phase && -n $pending && $item == $pending &&
+           ( ( $op == apply && $value == $expected[$item] ) || ( $op == undo && $value == absent ) ) ]] ||
+          fail "invalid verification"
+        shift outstanding
+        confirmed[$item]=$value
+        pending='' ;;
+      complete:verified|removed:verified)
+        [[ -z $pending && ${#outstanding} == 0 && -z $item && -z $value &&
+           ( ( $op == complete && $approved == apply ) || ( $op == removed && $approved == undo ) ) ]] ||
+          fail "inconsistent completion"
+        approved=''
+        phase=$op
+        previous=$target ;;
+      *) fail "unrecognized maintenance event" ;;
+    esac
+    if [[ ${verb:-} == history ]]; then
+      print -r -- "$stamp uid=$uid plan=$plan $op $event $item $value $steps"
+    fi
+  done
+  [[ -z $op ]] || fail "truncated maintenance event"
+}
+
 read_receipt() {
-  phase=new
-  journal=none
   if [[ -e $receipt || -L $receipt ]]; then
     plain "$receipt" && [[ -f $receipt && $(/usr/bin/stat -f '%u:%g:%Lp:%l' "$receipt") == 0:0:600:1 ]] ||
       fail "invalid receipt"
-    [[ $(/usr/bin/head -n 1 "$receipt") == "farol.receipt.v1 $identity" ]] ||
-      fail "receipt belongs to another release, installation or account set"
-    phase=$(/usr/bin/tail -n 1 "$receipt" | /usr/bin/awk '{print $1}')
-    [[ $phase == (apply|undo|complete|removed) ]] || fail "damaged receipt requires operator review"
     journal=$(sha "$receipt")
+    replay < "$receipt"
+    [[ $journal == "$(sha "$receipt")" ]] || fail "receipt changed during review"
   fi
 }
 
 review() {
   local item next state
   changes=()
-  report=""
+  phase=new journal=none previous=none target=$release pending=''
+  confirmed=() outstanding=() approved_plan=''
   read_receipt
+  if [[ ${verb:-} == history && $phase == (undo|removed) ]]; then action=undo; fi
+  [[ -z $pending || $action == $phase ]] || fail "resolve the pending $phase first"
+  target=$release
+  if [[ $action == undo ]]; then target=none; fi
+  report="previous=$previous target=$target phase=$phase unconfirmed=${pending:-none}"$'\n'
   for item in $resources; do
     state=$(observe "$item")
     observed[$item]=$state
     next=$(decision "$action" "$phase" "$state" "$expected[$item]")
-    report+="$next $dest[$item] seen=$state expected=$expected[$item]"$'\n'
+    # Only the single intended change may be on either side of its write.
+    if [[ $item != $pending && $state != ${confirmed[$item]-absent} &&
+          ! ( $next == create && $item == *Job &&
+              ( $phase == complete || ( $previous == $release && ${outstanding[(Ie)$item]} != 0 ) ) ) ]]; then
+      next=conflict
+    fi
+    report+="$next $dest[$item] seen=$state verified=${confirmed[$item]-none} expected=$expected[$item]"$'\n'
     if [[ $next == conflict ]]; then print -ru2 -- "$report"; fail "conflict, stopping without overwriting drift"; fi
     [[ $next != create && $next != remove ]] || changes+=("$item")
   done
   if [[ $action == undo ]]; then
     changes=("${(@Oa)changes}")
+  fi
+  if [[ $action == undo && ${verb:-} != history ]]; then
     if [[ $observed[coordJob] != absent ]]; then
       [[ $observed[cli] == $expected[cli] ]] || fail "no verified administrative client"
       require_idle
     elif [[ $observed[workerJob] != absent || ( $phase != removed && $phase != undo ) ]]; then
       fail "coordinator unavailable, cannot verify drain"
     elif [[ $phase == undo ]]; then
-      /usr/bin/grep -q '^undo .* verified coordJob absent$' "$receipt" ||
+      [[ ${confirmed[coordJob]-} == absent ]] ||
         fail "coordinator unavailable without verified removal"
     fi
+  fi
+  report+="pending=${(j:,:)changes}"
+  if [[ $action == apply && ( $phase != complete || ${#changes} != 0 ) ]]; then report+=" final=check-service"
+  elif [[ $action == undo && $phase != removed ]]; then report+=" final=verify-removal"
   fi
   fingerprint=$(print -r -- "$action $identity $SUDO_UID $build $journal $report" | sha)
 }
@@ -220,15 +297,14 @@ check_token() {
     [[ $1 == "$(token "$expires")" ]] || fail "stale or mismatched approval, plan again"
 }
 
+append_receipt() { print -r -- "$1" >> "$receipt"; }
+
 record() {
-  print -r -- "$1 $(/bin/date -u +%FT%TZ) $SUDO_UID $fingerprint $2" >> "$receipt"
+  append_receipt "$1 $(/bin/date -u +%FT%TZ) $SUDO_UID $approved_plan $2"
 }
 
-change() {
-  local item=$1 entry=$dest[$1] target=$expected[$1] definition=worker attempt
-  [[ $(observe "$item") == "$observed[$item]" ]] || fail "changed during installation: $entry"
-  record "$action" "intent $item"
-  if [[ $action == undo ]]; then target=absent; fi
+write_resource() {
+  local item=$1 entry=$2 target=$3 definition=worker attempt
   if [[ $item == *Job ]]; then
     if [[ $action == undo ]]; then
       require_idle
@@ -248,12 +324,20 @@ change() {
   else
     /usr/bin/install -o root -g wheel -m "$mode[$item]" "$src[$item]" "$entry"
   fi
+}
+
+change() {
+  local item=$1 entry=$dest[$1] target=$expected[$1]
+  [[ $(observe "$item") == "$observed[$item]" ]] || fail "changed during installation: $entry"
+  record "$action" "intent $item"
+  if [[ $action == undo ]]; then target=absent; fi
+  write_resource "$item" "$entry" "$target"
   [[ $(observe "$item") == "$target" ]] || fail "verification failed: $entry"
   record "$action" "verified $item $target"
 }
 
 main() {
-  local verb=${1:-help} action=apply team=${3:-} item attempt lockfd build
+  local verb=${1:-help} action=apply team=${3:-} lockfd build
   case $verb in
     manifest|preview)
       (( $# == 2 )) || fail "expected path to farold"
@@ -264,10 +348,10 @@ main() {
       fi
       manifest
       return ;;
-    plan|verify) (( $# == 3 )) || fail "expected CLI and team" ;;
+    plan|verify|history) (( $# == 3 )) || fail "expected CLI and team" ;;
     plan-undo) (( $# == 3 )) || fail "expected CLI and team"; action=undo ;;
     apply|undo) (( $# == 4 )) || fail "expected CLI, team and approval"; action=$verb ;;
-    *) fail "usage: $script preview|manifest BIN  or  plan|apply|verify|plan-undo|undo BIN TEAM [APPROVAL]" ;;
+    *) fail "usage: $script preview|manifest BIN  or  plan|apply|verify|history|plan-undo|undo BIN TEAM [APPROVAL]" ;;
   esac
   (( EUID == 0 )) && [[ ${SUDO_UID-} == <1-> ]] || fail "requires an authorized operator via sudo"
   [[ $2 == /* ]] || fail "absolute CLI path required"
@@ -276,6 +360,7 @@ main() {
   authorize_release
   review
   print -r -- "$report"
+  if [[ $verb == history ]]; then return; fi
   if [[ $verb == verify ]]; then
     [[ $phase == complete && ${#changes} == 0 ]] || fail "incomplete installation"
     doctor live || fail "coordinator not ready"
@@ -297,13 +382,22 @@ main() {
   zsystem flock -t 0 -f lockfd "$receipt.lock" || fail "another installer is running"
   review
   check_token "$4"
+  execute_plan
+}
+
+execute_plan() {
+  local item attempt
   if [[ ${#changes} == 0 && $phase == (complete|removed) ]]; then
     if [[ $phase == complete ]]; then doctor live || fail "coordinator not ready"; fi
     print "no changes"
     return
   fi
-  if [[ $phase == new ]]; then print -r -- "farol.receipt.v1 $identity" >> "$receipt"; fi
-  record "$action" "approved $4"
+  if [[ $phase == new ]]; then append_receipt "farol.receipt.v2 $identity $release"; fi
+  if [[ -n $pending && ${changes[(Ie)$pending]} == 0 ]]; then
+    record "$phase" "verified $pending $observed[$pending]"
+  fi
+  approved_plan=$fingerprint
+  record "$action" "approved previous=$previous target=$target steps=${(j:,:)changes}"
   for item in $changes; do change "$item"; done
   review
   (( ${#changes} == 0 )) || fail "incomplete transition"
