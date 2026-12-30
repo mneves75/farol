@@ -1,7 +1,5 @@
 #!/usr/bin/env python3
 """Run with python3 -B client/test_farol.py. As an executable this doubles as a fake farold."""
-import base64
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -19,6 +17,9 @@ HEALTH = {"ok": True, "healthy": True, "active": 1, "held": 0, "drained": False,
 
 
 def fake():
+    import base64
+    import hashlib
+
     request = json.loads(sys.stdin.buffer.read())
     assert os.environ["FAROL_HOME"] == "synthetic"
     mode = os.environ["FAKE_MODE"]
@@ -182,6 +183,7 @@ class ClientTests(unittest.TestCase):
         self.assertEqual(farol.observation(HEALTH, 4)["misses"], 0)
 
     def test_receipt_verification(self):
+        import hashlib
         request = dict(id="sample", recipe="swift.test", digest="a"*64)
         receipt = dict(request, mode="system", epoch=EPOCH, passed=["x"], testCount=1,
                        artifactSHA256=hashlib.sha256(b"PASS x\n").hexdigest())

@@ -305,13 +305,9 @@ def observe(argv, once):
         time.sleep(max(0, 30 - (time.monotonic() - started)))
 
 
-def verified_artifact(job, job_id, mode, epoch, digest=None, tests=None, engine=None):
-    """Historical receipts can never satisfy a current request."""
-    return job.get("imported") is False and _matches_native(job, job_id, mode, epoch, digest, tests, engine)
-
-
+# Callers check provenance separately. Only the restore drill accepts historical evidence.
 def _matches_native(job, job_id, mode, epoch, digest=None, tests=None, engine=None):
-    """Compare evidence only. Callers must check provenance separately."""
+    """Verify an expected native test result without running anything from the response."""
     recipe = "swift.test" if digest else "canary"
     expected = tests if digest else CANARY
     receipt = job.get("receipt")
@@ -329,6 +325,11 @@ def _matches_native(job, job_id, mode, epoch, digest=None, tests=None, engine=No
     content = "".join("PASS " + name + "\n" for name in expected).encode("ascii")
     return (receipt.get("artifactSHA256") == hashlib.sha256(content).hexdigest()
             and job.get("artifact") == base64.b64encode(content).decode("ascii"))
+
+
+def verified_artifact(job, job_id, mode, epoch, digest=None, tests=None, engine=None):
+    """Historical receipts can never satisfy a current request."""
+    return job.get("imported") is False and _matches_native(job, job_id, mode, epoch, digest, tests, engine)
 
 
 def verify(argv, id, epoch, origin, digest=None, tests=None, engine=None):
