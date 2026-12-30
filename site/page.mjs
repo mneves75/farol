@@ -18,7 +18,7 @@ const icons={
  network:'M3 15h7v6H3zm11 0h7v6h-7zM9 3h6v6H9zm3 6v3m-6 3v-3h12v3'
 };
 const icon=name=>`<svg class="icon ${name}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${icons[name]}"/></svg>`;
-export function page(lang, lessons, timing){
+export function page(lang, lessons, timing, assets){
 const pt=lang==='pt', t=(a,b)=>pt?a:b, prefix=pt?'./':'../', locale=t('pt-BR','en-US');
 const url=home+t('','en/');
 const title=t('Farol — Seu Mac mini, seu servidor','Farol — Your Mac mini, your server');
@@ -46,13 +46,14 @@ return `<!doctype html>
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta property="csp-nonce" content="">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; connect-src 'none'; script-src 'self'; style-src 'self'; frame-src 'none'">
+<meta name="app-commit" content="${assets.commit}">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; connect-src 'none'; script-src 'self' '${assets.scriptHash}'; style-src 'self' '${assets.styleHash}'; frame-src 'none'">
 <meta name="referrer" content="no-referrer"><meta name="color-scheme" content="light dark">
 <title>${title}</title><meta name="description" content="${desc}">
 <link rel="canonical" href="${url}"><link rel="alternate" hreflang="pt-BR" href="${home}"><link rel="alternate" hreflang="en-US" href="${home}en/"><link rel="alternate" hreflang="x-default" href="${home}">
 <meta property="og:title" content="${title}"><meta property="og:type" content="website"><meta property="og:url" content="${url}"><meta property="og:description" content="${desc}"><meta property="og:image" content="${home}farol-${lang}.webp">
-<link rel="icon" href="${prefix}mark.svg"><link rel="preload" href="${prefix}geist.woff2" as="font" type="font/woff2" crossorigin>
-<script src="${prefix}theme.js"></script><link rel="stylesheet" href="${prefix}style.css"><script type="module" src="${prefix}main.js"></script>
+<link rel="icon" href="${prefix}mark.svg">
+<script>${assets.theme}</script><style>${assets.css}</style><script type="module" src="${prefix}main.js"></script>
 </head>
 <body id="top"><a href="#main" class="skip">${t('Ir ao conteúdo','Skip to content')}</a>
 <header><div class="wrap head">${brand}
@@ -85,13 +86,13 @@ swift build -c release -j 4
 <section class="wrap section" id="tutorial"><div class="eyebrow">${t('Tutorial em vídeo','Video tutorial')}</div>
 <div class="film-head"><h2>${t('Acompanhe no Terminal.','Follow along in Terminal.')}</h2>
 <a class="preview" href="${prefix}launch-${lang}.mp4" aria-haspopup="dialog">${icon('play')}${t('Filme de lançamento','Launch film')} · 20 s</a></div>
-<div class="lesson"><video controls preload="none" playsinline aria-label="${title}" poster="${prefix}farol-${lang}.webp" src="${prefix}farol-${lang}.mp4"><track kind="captions" src="${prefix}farol-${lang}.vtt" srclang="${locale}" label="${t('Português','English')}"></video>
+<div class="lesson"><video controls preload="none" playsinline aria-label="${title}" width="1920" height="1080" data-poster="${prefix}farol-${lang}.webp" src="${prefix}farol-${lang}.mp4"><track kind="captions" src="${prefix}farol-${lang}.vtt" srclang="${locale}" label="${t('Português','English')}"></video>
 <div class="chapters" aria-label="${t('Capítulos','Chapters')}">${lessons.map((s,i)=>`<button class="chapter" data-time="${esc(timing[i])}"><time>${stamp(timing[i])}</time>${esc(s[lang].title)}</button>`).join('')}</div></div>
 <div class="resources"><a href="${prefix}farol-${lang}.mp4" download>${t('Baixar vídeo','Download video')} ↓</a><a href="${prefix}farol-${lang}.vtt" download>${t('Legendas','Captions')} ↓</a></div>
 <details><summary>${t('Transcrição e comandos','Transcript and commands')}</summary>${lessons.map((s,i)=>`<article><h3>${stamp(timing[i])} · ${esc(s[lang].title)}</h3><p>${esc(s[lang].speech)}</p><pre>${esc(s.lines.join('\n'))}</pre></article>`).join('')}</details>
 <dialog aria-labelledby="film-title"><div class="film-head"><h3 id="film-title">${t('Farol em 20 segundos','Farol in 20 seconds')}</h3>
 <form method="dialog"><button autofocus>${t('Fechar','Close')} ×</button></form></div>
-<video aria-labelledby="film-title" aria-describedby="film-description" controls playsinline preload="none" src="${prefix}launch-${lang}.mp4"></video>
+<video width="1920" height="1080" aria-labelledby="film-title" aria-describedby="film-description" controls playsinline preload="none" src="${prefix}launch-${lang}.mp4"></video>
 <p id="film-description">${t('Com trilha instrumental, o filme mostra o comando ./farol demo, os 12 testes aprovados e a marca Farol.','Over an instrumental score, the film shows ./farol demo, the twelve passed checks and the Farol logo.')}</p>
 <a class="link" href="${prefix}launch-${lang}.mp4" download>${t('Baixar filme','Download film')} ↓</a></dialog></section>
 <section class="band" id="guide"><div class="wrap section"><div class="eyebrow">${t('Documentação','Documentation')}</div><h2>${t('Do ensaio ao servidor.','From trial to server.')}</h2>

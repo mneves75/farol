@@ -10,25 +10,39 @@ theme.addEventListener("click",()=>{
   try { localStorage.setItem("farol-theme",next); } catch {}
 });
 const copy = document.querySelector("button.copy");
+let feedbackTimer;
+let copyRequest = 0;
 copy.addEventListener("click", async ()=>{
+  const request = ++copyRequest;
   const code = document.querySelector("#start code");
   const label = copy.querySelector("span");
+  let message;
   try {
     await navigator.clipboard.writeText(code.innerText);
-    label.textContent = pt ? "Copiado" : "Copied";
+    message = pt ? "Copiado" : "Copied";
   } catch {
-    const selection = getSelection();
-    selection.selectAllChildren(code);
-    label.textContent = pt ? "Copie a seleção" : "Copy selection";
+    if (request !== copyRequest) return;
+    getSelection()?.selectAllChildren(code);
+    message = pt ? "Copie a seleção" : "Copy selection";
   }
+  if (request !== copyRequest) return;
+  clearTimeout(feedbackTimer);
+  label.textContent = message;
   const status = document.querySelector("#copy-status");
-  status.textContent = label.textContent + ". ";
-  setTimeout(()=>{
+  status.textContent = message;
+  feedbackTimer = setTimeout(()=>{
     label.textContent = copy.dataset.copy;
     status.textContent = "";
   },2500);
 });
 const player = document.querySelector(".lesson video");
+// preload="none" only covers the movie. The poster is a separate image request.
+const poster = new IntersectionObserver(([entry])=>{
+  if (!entry.isIntersecting) return;
+  poster.disconnect();
+  if (player.readyState === 0) player.poster = player.dataset.poster;
+}, {rootMargin:"320px"});
+poster.observe(player);
 const dialog = document.querySelector("dialog");
 const film = dialog.querySelector("video");
 document.querySelector(".preview").addEventListener("click",async event=>{
@@ -40,7 +54,7 @@ document.querySelector(".preview").addEventListener("click",async event=>{
 });
 dialog.addEventListener("close",()=>{
   film.pause();
-  film.currentTime = 0;
+  film.load();
 });
 const chapters = Array.from(document.querySelectorAll(".chapter"));
 let current;
@@ -59,8 +73,9 @@ for (const button of chapters) {
 }
 player.addEventListener("timeupdate",highlight);
 highlight();
-const locale = document.querySelector("#locale");
-locale.addEventListener("click",()=>{
+function syncLocale(){
   const section = location.hash.slice(1);
-  if (["flow","tutorial","start","guide"].includes(section)) locale.hash = section;
-});
+  document.querySelector("#locale").hash = ["flow","tutorial","start","guide"].includes(section) ? section : "";
+}
+syncLocale();
+window.addEventListener("hashchange",syncLocale);

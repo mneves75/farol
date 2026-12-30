@@ -1,10 +1,20 @@
 import { chromium } from "playwright";
 import { createServer } from "node:http";
-import { readFile, stat } from "node:fs/promises";
+import { createReadStream } from "node:fs";
+import { stat } from "node:fs/promises";
+import { pipeline } from "node:stream/promises";
 import { extname, resolve, sep } from "node:path";
 import assert from "node:assert/strict";
 
 const base = resolve('dist');
+function byteRange(value, size) {
+  const match = /^bytes=(\d*)-(\d*)$/i.exec(value);
+  if (!match || (!match[1] && !match[2])) return null;
+  const start = match[1] ? Number(match[1]) : Math.max(0, size - Number(match[2]));
+  const end = match[1] && match[2] ? Math.min(size - 1, Number(match[2])) : size - 1;
+  return start <= end ? {start, end} : null;
+}
+
 const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url,'http://localhost');
@@ -12,16 +22,26 @@ const server = createServer(async (req, res) => {
     const file = resolve(base,url.pathname.slice(7) + (url.pathname.endsWith('/')?'index.html':''));
     if (!file.startsWith(base+sep)) throw Error();
     const type = {'.js':'text/javascript','.css':'text/css','.html':'text/html; charset=utf-8','.vtt':'text/vtt','.mp4':'video/mp4','.webp':'image/webp','.svg':'image/svg+xml','.woff2':'font/woff2'}[extname(file)];
-    const bytes = await readFile(file);
+    const info = await stat(file);
+    if (!info.isFile()) throw Error();
+    const {size} = info;
     const headers = {'Content-Type':type||'application/octet-stream','Accept-Ranges':'bytes'};
-    const range = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || '');
-    if (!range) return res.writeHead(200,{...headers,'Content-Length':bytes.length}).end(bytes);
-    const start = Number(range[1]);
-    const end = Math.min(bytes.length-1,Number(range[2] || bytes.length-1));
-    if (start > end) return res.writeHead(416,{'Content-Range':'bytes */'+bytes.length}).end();
-    headers['Content-Range'] = 'bytes '+start+'-'+end+'/'+bytes.length;
-    res.writeHead(206,{...headers,'Content-Length':end-start+1}).end(bytes.subarray(start,end+1));
-  } catch { res.writeHead(404).end(); }
+    let range;
+    if (req.method === 'GET' && req.headers.range !== undefined) {
+      range = byteRange(req.headers.range, size);
+      if (!range) return res.writeHead(416,{'Content-Range':'bytes */'+size}).end();
+      headers['Content-Range'] = `bytes ${range.start}-${range.end}/${size}`;
+    }
+    if (res.destroyed) return;
+    headers['Content-Length'] = range ? range.end - range.start + 1 : size;
+    res.writeHead(range ? 206 : 200, headers);
+    if (req.method === 'HEAD') return res.end();
+    await pipeline(createReadStream(file, range), res);
+  } catch {
+    if (res.destroyed) return;
+    if (res.headersSent) return res.destroy();
+    res.writeHead(404).end();
+  }
 });
 await stat(resolve(base,'index.html'));
 await new Promise(done=>server.listen(0,'127.0.0.1',done));
