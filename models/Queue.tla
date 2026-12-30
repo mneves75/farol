@@ -11,6 +11,11 @@ Submit == /\ ~draining /\ ~held /\ waiting < Limit /\ ~restored
 Claim == /\ ~draining /\ ~held /\ ~active /\ waiting>0 /\ attempt<2
          /\ waiting'=waiting-1 /\ active'=TRUE /\ attempt'=attempt+1
          /\ UNCHANGED <<held,draining,restored>>
+\* Internal proof work is inserted and claimed in the same transaction.
+\* It must be able to run even when the waiting slots are full.
+AutoClaim == /\ ~draining /\ ~held /\ ~active /\ ~restored /\ attempt=0
+             /\ active'=TRUE /\ attempt'=1
+             /\ UNCHANGED <<waiting,held,draining,restored>>
 Restart == /\ active /\ active'=FALSE /\ held'=TRUE
            /\ UNCHANGED <<waiting,attempt,draining,restored>>
 Finish == /\ active /\ active'=FALSE /\ attempt'=0
@@ -27,7 +32,7 @@ Cancel == /\ waiting>0 /\ waiting'=waiting-1
 Retry == /\ waiting<Limit /\ held /\ ~restored /\ attempt<2
          /\ waiting'=waiting+1 /\ held'=FALSE
          /\ UNCHANGED <<active,attempt,draining,restored>>
-Next == Cancel \/ Submit \/ Claim \/ Restart \/ Finish \/ Drain \/ Resume \/ Restore \/ Abandon \/ Retry \/ UNCHANGED vars
+Next == Cancel \/ Submit \/ Claim \/ AutoClaim \/ Restart \/ Finish \/ Drain \/ Resume \/ Restore \/ Abandon \/ Retry \/ UNCHANGED vars
 Bound == waiting <= Limit
 Fencing == /\ ~(active /\ held) /\ (restored => (draining /\ ~active /\ waiting=0)) /\ attempt<=2
 ====

@@ -103,7 +103,7 @@ final class CoordinatorTests: XCTestCase {
         let retry: Object = [
             "op": "resolve", "epoch": service.epoch, "id": "held", "action": "retry-after-cleanup",
         ]
-        for _ in 0...limit {
+        for _ in 1...2 { // A repeated operator request must leave the held job intact.
             XCTAssertThrowsError(try service.dispatch(.admin, retry)) {
                 XCTAssertEqual(($0 as? Failure)?.description, "queue_full")
             }

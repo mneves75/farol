@@ -27,7 +27,7 @@ nav{color:var(--muted)}
 .tools{display:grid;grid-template-columns:44px 44px 108px;margin-left:auto;gap:16px}
 .tools>*{justify-content:center}
 #theme,ui-tabs-tab button{transition:none}
-#locale{gap:7px;font:500 13px ui-monospace,Menlo,monospace;min-height:44px}
+#locale{justify-content:flex-start;gap:7px;font:500 13px ui-monospace,Menlo,monospace;min-height:44px}
 #theme{padding:10px;line-height:1}
 .github{gap:10px;border:1px solid var(--edge);padding:9px 15px;border-radius:9px;background:var(--card)}
 .github .icon,.link .icon,footer .out{width:16px;height:16px}

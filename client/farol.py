@@ -188,7 +188,7 @@ def call(argv, request):
 
 
 def mcp(argv, tools):
-    initialized = ready = False
+    phase = "new"
     while line := sys.stdin.buffer.readline(FRAME + 1):
         if len(line) > FRAME:
             return 2
@@ -207,23 +207,23 @@ def mcp(argv, tools):
             response["id"] = None
             error = -32600, "Invalid request"
         elif "id" not in msg:
-            if method == "notifications/initialized" and initialized:
-                ready = True
+            if method == "notifications/initialized" and phase == "negotiating":
+                phase = "ready"
             continue
         elif type(rid) not in (str, int):
             response["id"] = None
             error = -32600, "Invalid request"
         elif not isinstance(params, dict):
             error = -32602, "Invalid parameters"
-        elif method == "initialize" and not initialized:
+        elif method == "initialize" and phase == "new":
             version = params.get("protocolVersion")
             response["result"] = {"protocolVersion": version if version in VERSIONS else VERSIONS[0],
                                   "capabilities": {"tools": {}},
                                   "serverInfo": {"name": "farol", "version": "1.1.0"}}
-            initialized = True
+            phase = "negotiating"
         elif method == "ping":
             response["result"] = {}
-        elif not ready:
+        elif phase != "ready":
             error = -32002, "Initialize the session first"
         elif method == "tools/list":
             response["result"] = {"tools": list(tools.values())}

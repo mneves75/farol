@@ -15,6 +15,10 @@ case "${1---check}" in
     fi
     echo "Candidate source $head"
     git ls-remote --exit-code origin refs/heads/gh-pages
+    if [ -e node_modules ] || [ -e dist ]; then
+      echo "Use a fresh checkout for --candidate. Existing dependencies and output have been left intact." >&2
+      exit 1
+    fi
     ;;
   *) echo "Usage: scripts/release.sh [--check|--candidate]" >&2; exit 2 ;;
 esac
@@ -26,6 +30,9 @@ if [ "${runtime%%.*}" != "v${pin%%.*}" ]; then
   exit 1
 fi
 export BROWSER_CHANNEL="${BROWSER_CHANNEL:-chrome}"
+if [ "${1:-}" = --candidate ]; then
+  npm ci --ignore-scripts
+fi
 if command -v agent-test-lock >/dev/null 2>&1; then
   agent-test-lock -- sh -ec 'npm run build && npm test'
 else
