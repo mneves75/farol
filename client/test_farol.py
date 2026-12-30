@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """Run with python3 -B client/test_farol.py. As an executable this doubles as a fake farold."""
+import base64
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -13,14 +15,14 @@ from datetime import datetime, timedelta, timezone
 
 HERE = Path(__file__).resolve()
 EPOCH = "789ABD21-5B6E-4BA1-BE32-F09984734C19"
-HEALTH = {"ok": True, "healthy": True, "active": 1, "drained": False, "reasons": []}
+HEALTH = {"ok": True, "healthy": True, "active": 1, "held": 0, "drained": False, "reasons": []}
 
 
 def fake():
     request = json.loads(sys.stdin.buffer.read())
     assert os.environ["FAROL_HOME"] == "synthetic"
     mode = os.environ["FAKE_MODE"]
-    if mode == "lost":
+    if mode == "lost" or (mode == "lost_after_artifact" and request["op"] == "capabilities"):
         print("private diagnostics", file=sys.stderr)
         return 255
     if mode == "double":
@@ -30,7 +32,18 @@ def fake():
     elif request["op"] == "doctor":
         print(json.dumps(HEALTH if mode != "failed" else dict(HEALTH, healthy=False, reasons=["disk"])))
     elif request["op"] == "capabilities":
-        print(json.dumps({"ok": True, "epoch": EPOCH}))
+        epoch = "0"+EPOCH[1:] if mode == "changed" else EPOCH
+        print(json.dumps({"ok": True, "epoch": epoch, "mode": "system"}))
+    elif request == {"op": "artifact", "id": "native"}:
+        names = ["sum", "reverse"]
+        content = b"PASS sum\nPASS reverse\n"
+        fields = dict(id="native", recipe="swift.test", digest="a"*64)
+        receipt = dict(fields, mode="system", epoch=EPOCH, passed=names, testCount=len(names),
+                       engine="b"*64, artifactSHA256=hashlib.sha256(content).hexdigest())
+        if mode == "altered":
+            content = b"X" + content[1:]
+        print(json.dumps(dict(fields, ok=True, state="succeeded", imported=mode == "imported",
+                              receipt=receipt, artifact=base64.b64encode(content).decode())))
     elif request.get("epoch", EPOCH) != EPOCH:
         print('{"ok":false,"error":"stale_epoch"}')
         return 1
@@ -73,12 +86,36 @@ class ClientTests(unittest.TestCase):
         self.assertEqual(replies[0]["error"]["code"], -32002)
         self.assertEqual(replies[1]["result"]["protocolVersion"], "2025-06-18")
         self.assertEqual({t["name"] for t in replies[2]["result"]["tools"]},
-                         {"capabilities", "doctor", "status", "list", "submit", "artifact", "cancel"})
+                         {"capabilities", "doctor", "status", "list", "submit", "artifact", "cancel", "verify",
+                          "first", "follow", "diagnose"})
         payloads = [json.loads(r["result"]["content"][0]["text"]) for r in replies[3:6]]
         self.assertEqual(payloads[0]["epoch"], EPOCH)
         self.assertEqual(payloads[1]["echo"], dict(submit, op="submit"))
         self.assertTrue(replies[5]["result"]["isError"])
         self.assertEqual(payloads[2]["error"], "stale_epoch")
+
+    def test_native_proof_through_mcp_and_cli(self):
+        expected = dict(id="native", origin="system", epoch=EPOCH, digest="a"*64,
+                        tests=["sum", "reverse"], engine="b"*64)
+        def proof(mode="", **change):
+            frame = message("tools/call", 1, name="verify", arguments=dict(expected, **change))
+            result = cli("mcp", data=INIT + frame, mode=mode)[1]["result"]
+            body = json.loads(result["content"][0]["text"])
+            self.assertIs(body["verified"], not result["isError"])
+            return body
+
+        verdict = proof()
+        self.assertEqual(verdict, dict(expected, ok=True, verified=True, recipe="swift.test"))
+        self.assertEqual(cli("verify", "native", "--origin", "system", "--epoch", EPOCH,
+                             "--digest", "a"*64, "--tests", "sum,reverse", "--engine", "b"*64), [verdict])
+        self.assertEqual(proof("lost")["outcome"], "unknown")
+        self.assertEqual(proof("lost_after_artifact")["outcome"], "unknown")
+        for mode in ["changed", "altered", "imported"]:
+            self.assertFalse(proof(mode)["verified"], mode)
+        for change in [dict(tests=["sum"]), dict(tests=["reverse", "sum"]),
+                       dict(engine="c"*64), dict(origin="rehearsal")]:
+            self.assertFalse(proof(**change)["verified"], change)
+        self.assertFalse(cli("rpc", data=json.dumps(dict(expected, op="verify")), code=2)[0]["ok"])
 
     def test_invalid_calls_never_dispatched(self):
         common = {"epoch": EPOCH, "id": "job"}
@@ -89,6 +126,15 @@ class ClientTests(unittest.TestCase):
                    ("submit", dict(common, recipe="shell")), ("list", {"op": "drain"}),
                    ("stage", {"epoch": EPOCH, "files": {"source": "YQ=="}}),
                    ("admin", {}), ("status", {"id": ["job"]}), ("artifact", {"id": "../job"})]
+        verify = dict(common, origin="system")
+        invalid += [("diagnose", {"priorId": "x"}), ("diagnose", dict(verify, priorEpoch=EPOCH)),
+                    ("diagnose", dict(verify, priorId="x", priorEpoch=EPOCH)),
+                    ("first", dict(verify, recipe="swift.test")), ("follow", dict(verify, op="submit"))]
+        invalid.extend(("verify", dict(verify, **fields)) for fields in [
+            dict(tests=["a"]), dict(digest="a"*64), dict(engine=None), dict(origin="other"),
+            dict(op="approve"), dict(digest="a"*64, tests=[["a"]]),
+            dict(digest="a"*64, tests=["a", "a"]), dict(digest="a"*64, tests=[]),
+            dict(digest="a"*64, tests=[str(i) for i in range(257)])])
         frames = [message("tools/call", i, name=name, arguments=args) for i, (name, args) in enumerate(invalid)]
         replies = cli("mcp", data=INIT + "".join(frames))
         self.assertEqual([r["error"]["code"] for r in replies[1:]], [-32602] * len(invalid))
@@ -126,6 +172,8 @@ class ClientTests(unittest.TestCase):
             self.assertEqual(result["state"], state)
             self.assertNotIn("private diagnostics", json.dumps(result))
         self.assertEqual(farol.observation({}, 2)["state"], "unreachable")
+        for held in [1, -1, False, None]:
+            self.assertNotEqual(farol.observation(dict(HEALTH, held=held), 0)["state"], "healthy")
         drained = dict(HEALTH, drained=True, healthy=False, reasons=["drained"], canaryAgeSeconds=3)
         self.assertEqual(farol.observation(drained, 4)["state"], "drained")
         self.assertEqual(farol.observation(drained, 4)["canaryAgeSeconds"], 3)
@@ -134,7 +182,6 @@ class ClientTests(unittest.TestCase):
         self.assertEqual(farol.observation(HEALTH, 4)["misses"], 0)
 
     def test_receipt_verification(self):
-        import hashlib
         request = dict(id="sample", recipe="swift.test", digest="a"*64)
         receipt = dict(request, mode="system", epoch=EPOCH, passed=["x"], testCount=1,
                        artifactSHA256=hashlib.sha256(b"PASS x\n").hexdigest())
@@ -154,6 +201,11 @@ class ClientTests(unittest.TestCase):
         data = [dict(health, observedAt=(start + timedelta(seconds=n*30)).isoformat()) for n in range(8641)]
         self.assertTrue(soak.summarize(data)["cleanWindow"])
         self.assertFalse(soak.summarize(data[::2])["continuousMonitoring"])
+        for item in [dict(state="signal_lost"), dict(epoch="another"), dict(held=False),
+                     dict(held=1), dict(drained=True), dict(backup="overdue")]:
+            changed = data.copy()
+            changed[12] = dict(data[12], **item)
+            self.assertFalse(soak.summarize(changed)["cleanWindow"], item)
         data[2]["canaryAgeSeconds"] = 3600
         self.assertFalse(soak.summarize(data)["cleanWindow"])
         with self.assertRaises(ValueError):

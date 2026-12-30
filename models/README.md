@@ -7,7 +7,7 @@
 From this directory with the checkers already available, run both commands for each module. Keep generated traces outside version control.
 
 ```sh
-for model in Queue Feedback Locale Session; do
+for model in Queue Feedback Locale Session Guide; do
   everystate -workers 1 -config "$model.cfg" "$model.tla" || exit 1
   tla -workers 1 -config "$model.cfg" "$model.tla" || exit 1
 done
@@ -21,6 +21,15 @@ Repeat Queue with a separate configuration setting `Limit = 64`. The reference p
 | [Feedback](Feedback.tla) | Up to two clicks, asynchronous clipboard completions in either order, timer expiry | A superseded callback cannot own the later confirmation | 11 |
 | [Locale](Locale.tla) | Move among four named sections, top or an unknown anchor, then switch language | Destination preserves a supported anchor and otherwise goes to the top | 12 |
 | [Session](Session.tla) | New, initialization accepted, ready after notification, dispatch | A tool call requires both handshake steps | 4 |
+| [Guide](Guide.tla) | Preflight, ID lookup, submit, interruption, status, local verification | Submit at most once after an explicit `unknown_job`, poll only that ID, require current independent proof | 61 |
+
+## Guided first job
+
+The model follows one canary with two possible IDs. The client pins its expectations before submission. A lost reply or an interruption allows a read of the original job. A missing job after that point requires reconciliation, even if the interruption preceded the send. A successful status still requires matching bytes, test names, origin, ID and epoch, with a fresh check of enrollment.
+
+EveryState accepted synthetic traces for a lost reply followed by verification and an interruption before sending followed by a missing job. It rejected resubmission, polling another ID, skipping verification, accepting a changed epoch and submitting after an ID collision. These checks exercise the model. The consumer tests must check the actual transport and evidence.
+
+Preflight and verification are abstract decisions. The model assumes no concurrent reuse of the selected ID between lookup and submission. It does not prove ID uniqueness, atomicity across RPCs, durable client storage or eventual completion.
 
 ## Failing traces in the original design
 

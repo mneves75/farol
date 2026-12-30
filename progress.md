@@ -2,6 +2,18 @@
 
 The review started from `b44d00f` and the corresponding Pages tree `07148fe`. The numbers below are lab observations. [Machine-readable samples](tests.json) include every recorded shift in the cold comparison, including shifts after input. [Model boundaries](models/README.md) explain which properties were checked.
 
+## Guided workflow after 1.1
+
+Compared the agent experience against [T3OS at e39b6ea](https://github.com/pingdotgg/t3os/tree/e39b6eab55e4acf4ff8c6ed42a467356d4a09e70). The implementation starts from Farol `d447188`. It preserves the existing Swift gateway, operator approval and one heavy slot. Five behaviors drove the work.
+
+- A transport trace showed one submission even when its reply disappeared. Only status on that ID followed. A missing record requires operator reconciliation.
+- An altered byte, omitted or reordered Swift test, stale epoch or imported receipt fails the independent check. The demo now prints the lines matched by the client.
+- An export alone cannot demonstrate restore. A queue that entered maintenance between two artifact reads initially produced a false positive. The final health read now catches drain, held work and enrollment changes.
+- The observer accepted a held queue with a contradictory healthy flag. The window checker accepted a Boolean in place of zero. Both fixtures now fail closed.
+- An interrupted install could recreate a missing verified directory. A later repair could lose its own authorization after interruption. Journal replay now checks ordered steps and observed state. Synthetic writes cover recovery before and after a resource lands, including a two-registration repair.
+
+See [the client workflow](docs/CLIENT.md), [installer history](docs/DEPLOY.md#inspect-maintenance-and-resume) and [hardware drills](DRILLS.md). The clean monitoring window is separate from disruptive tests. The performance experiment remains conditional on measurements from a dedicated machine.
+
 ## Decisions and acceptance criteria
 
 1. Reproduce failures before editing. Use the coordinator’s own frames, SQLite state after restart, Chrome's network and layout events, subprocess exit codes and the actual CI step logs. A successful process exit alone cannot prove a job ran.

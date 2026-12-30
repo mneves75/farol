@@ -16,7 +16,7 @@ The [verification record](docs/VERIFICATION.md) lists exactly what ran, the obse
 
 ## Run one job
 
-On macOS with a recent Xcode toolchain and Swift 6, run from a short checkout path. The demo uses a temporary directory beneath the checkout. The full Unix socket path must fit 103 bytes.
+On macOS with a recent Xcode toolchain, Swift 6 and Python 3.9+, run from a short checkout path. The demo uses a temporary directory beneath the checkout. The full Unix socket path must fit 103 bytes.
 
 Start by cloning the repository into a new directory.
 
@@ -30,7 +30,11 @@ swift build -c release -j 4
 ./farol demo
 ```
 
-Look for `state=succeeded`, a receipt with `testCount=12` and twelve PASS lines. The demo submits a real Swift fixture to a foreground coordinator, starts a single worker and retrieves the evidence. Its temporary state goes to Trash. If a capacity check fails, free capacity before trying again. Nothing is enrolled.
+Look for `"verified":true`, a receipt with `testCount=12` and twelve PASS lines. The client independently checks the bytes, hash, names and current enrollment before printing those lines. The demo submits a real Swift fixture to a foreground coordinator, starts a single worker and retrieves the evidence. Its temporary state goes to Trash. If a capacity check fails, free capacity before trying again. Nothing is enrolled.
+
+## Give an agent one job
+
+Use the [guided client workflow](docs/CLIENT.md#guide-one-job-from-a-fresh-agent-session). Save an ID, origin and enrollment epoch, then call `first` once. After any interruption use `follow` with the same values. MCP `verify` checks approved Swift results too. Run `diagnose` to see which checks still need an operator. The agent needs no admin account, shell tool or staging permission.
 
 ## Keep the service running
 

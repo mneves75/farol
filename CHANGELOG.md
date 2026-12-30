@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Guide a twelve-check canary from a new client session. Verify native evidence independently from MCP, the CLI and the disposable demo. After a disconnect, follow the same ID without another write.
+- Report access, capacity, verified work and isolated restore evidence separately. Reject contradictory held counts in observation logs.
+- Record signed release identities, approved steps and verified state in the v2 installation journal. Use the original signed kit for v1 receipts. No account, queue database or service upgrade is automatic.
+
 ## 1.1.0 · release candidate
 
 - Keep a recovered job held when all waiting slots are full. Free one slot before retrying.

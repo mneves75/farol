@@ -36,6 +36,16 @@
       "https://github.com/mneves75/farol/actions/runs/52688403539, source 3cbfd77"
     ]
   ],
+  "guidedWorkflow": {
+    "base": "d447188f4efd5714917a44ce493d6cd87d74b936",
+    "checks": [
+      ["python3 -B -m unittest discover -s client -p 'test_*.py' -v", "14 cases including negative controls", "pass", "Python 3.9.6 and 3.15.3"],
+      ["./deployment/test.zsh", "resume verified steps, reject drift, leave no-op unchanged", "pass", "in-memory journal and resources including interrupted launchd repair"],
+      ["everystate and tla -workers 1 -config Guide.cfg Guide.tla", "no bounded safety violations", "pass", "61 distinct states each, depth 6"],
+      ["./tests/verify.zsh", "real service, MCP, restore and demo", "pending", "disposable rehearsal"],
+      ["DRILLS.md C5, C6, C11 and independent 72-hour observation", "dedicated hardware evidence", "unrun", "requires an authorized dedicated machine"]
+    ]
+  },
   "models": {
     "distinctStatesPerChecker": {"feedback": 11, "locale": 12, "session": 4, "queue8": 113, "queue64": 785},
     "oldQueueTrace": [

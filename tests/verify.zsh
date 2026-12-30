@@ -9,9 +9,11 @@ fi
 
 /bin/zsh -f tests/plan.zsh
 /bin/zsh -f deployment/test.zsh
-python3 -B client/test_farol.py -v
-swift build -c release -j 4
-./deployment/farol-install.zsh preview "$PWD/.build/release/farold"
-swift test -j 4
+python3 -B -m unittest discover -s client -p 'test_*.py' -v
+export FAROL_BUILD_DIR=${FAROL_BUILD_DIR:-$PWD/.build}
+[[ $FAROL_BUILD_DIR == /* ]] || { print -u2 'Use an absolute build directory.'; exit 64; }
+swift build --scratch-path "$FAROL_BUILD_DIR" -c release -j 4
+./deployment/farol-install.zsh preview "$FAROL_BUILD_DIR/release/farold"
+swift test --scratch-path "$FAROL_BUILD_DIR" -j 4
 python3 -B tests/rehearsal.py
 ./farol demo

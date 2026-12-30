@@ -33,7 +33,7 @@ def summarize(samples):
         if type(age) is not int or not 0 <= age < 3600:
             delays["stale_or_missing_canary"] += 1
         if (sample.get("healthy") is not True or sample.get("drained") is not False
-                or sample.get("held") != 0 or sample.get("reasons") != []):
+                or type(sample.get("held")) is not int or sample["held"] != 0 or sample.get("reasons") != []):
             delays["inconsistent_health"] += 1
         if sample.get("backup") != "exported_not_restore_verified":
             delays["no_recent_export"] += 1
