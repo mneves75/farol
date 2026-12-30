@@ -16,5 +16,6 @@ observations*.jsonl
 .env*
 node_modules/
 site/dist/
+site/release.json
 *.log
 chave.txt
