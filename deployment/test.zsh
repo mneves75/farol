@@ -1,5 +1,5 @@
 #!/bin/zsh -f
-# No accounts, filesystem writes or launchd queries. Only the planners run here.
+# No accounts, filesystem writes or launchd queries. Resource operations stay in memory.
 emulate -LR zsh
 setopt errexit nounset pipefail
 source "${0:A:h}/farol-install.zsh"
@@ -31,7 +31,7 @@ for role in coordinator worker; do
      $(field KeepAlive) == true && $(field Umask) == 63 ]] || fail "invalid job $role"
 done
 
-idle='{"mode":"system","ok":true,"active":0,"held":0,"queued":0,"drained":true}'
+idle='{"mode":"system","ok":true,"active":0,"held":0,"queued":0,"drained":true,"reasons":["drained"]}'
 check_health idle "$idle"
 for counter in held queued active; do
   field_value="\"$counter\":0"
@@ -45,32 +45,122 @@ reject check_health live '{"mode":"rehearsal","ok":true,"reasons":[]}'
 reject check_health live '{"mode":"system","ok":true,"reasons":["worker_offline"]}'
 reject check_health live '{"ok":false}'
 
-# Replace only the privileged observations. Never dispatch a change.
+# Replace every privileged read and write. Exercise the actual journal and plan code.
 typeset -A fixture
-read_receipt() { phase=$stage; journal=$stage; }
+read_receipt() {
+  if [[ -n $entries ]]; then
+    replay <<< "$entries"
+    journal=$(sha <<< "$entries")
+  fi
+}
+append_receipt() {
+  if [[ -n $entries ]]; then entries+=$'\n'; fi
+  entries+=$1
+}
+write_resource() {
+  fixture[$1]=$3
+  writes+=("$1")
+}
+approve_plan() {
+  approved_plan=$fingerprint
+  record "$action" "approved previous=$previous target=$target steps=${(j:,:)changes}"
+}
+typeset -a writes
 observe() { print -r -- "${fixture[$1]-absent}"; }
 doctor() { check_health "$1" "$health"; }
 SUDO_UID=1234
-identity=lab
+release=$(manifest | sha)
+identity=$(sha <<< lab)
 build=fixture
 action=apply
-stage=new
+entries=''
+health=$idle
 review
-[[ ${#changes} == ${#resources} ]] || fail "empty machine"
+[[ ${#changes} == ${#resources} && $report == "previous=none target=$release "* ]] || fail "empty machine"
 expiry=$(( $(/bin/date +%s) + 300 ))
 approval=$(token "$expiry")
 check_token "$approval"
 reject check_token "$(token $((expiry - 301)))"
+entries="farol.receipt.v1 $identity"
+if legacy=$( (review) 2>&1 ); then fail "accepted a v1 journal"; fi
+[[ $legacy == *"original signed kit"* ]] || fail "missing legacy recovery guidance"
+entries="farol.receipt.v2 $identity $identity"
+reject review
+entries=''
+(
+  execute_plan >/dev/null
+  [[ "$writes" == "$resources" && $entries == "farol.receipt.v2 $identity $release"* ]] || fail "first execution"
+  review
+  before=$entries
+  writes=()
+  execute_plan >/dev/null
+  [[ -z "$writes" && $entries == "$before" ]] || fail "no-op mutated state"
+)
 fixture[db]=$expected[db]
 reject review
-stage=apply
+entries="farol.receipt.v2 $identity $release"
+approve_plan
+reject review  # Existing matching bytes without a recorded intent.
+record apply "intent db"
 review
 reject check_token "$approval"
-[[ $changes[1] == bin && ${#changes} == $(( ${#resources} - 1 )) ]] || fail "resume"
-fixture=("${(@kv)expected}")
-stage=complete
+[[ $changes[1] == bin && ${#changes} == $(( ${#resources} - 1 )) &&
+   $report == *"unconfirmed=db"*pending=bin,* ]] || fail "resume after write"
+(
+  execute_plan >/dev/null
+  [[ $writes[1] == bin && ${#writes} == 11 ]] || fail "repeated completed write"
+  review
+  [[ $phase == complete && -z $pending ]] || fail "interrupted apply"
+)
+review_wrong_phase() { local action=undo; review; }
+reject review_wrong_phase
+record apply "verified db $expected[db]"
+record apply "intent bin"
 review
-(( ${#changes} == 0 )) || fail "second apply"
+[[ $changes[1] == bin && $confirmed[db] == $expected[db] ]] || fail "resume before write"
+fixture[db]=absent
+reject review
+fixture[db]=$expected[db]
+for item in $changes; do
+  if [[ $item == coordJob ]]; then
+    # RunAtLoad may register a job after a reboot but before its recorded intent.
+    (fixture[coordJob]=$expected[coordJob]; reject review)
+  fi
+  if [[ $item != bin ]]; then record apply "intent $item"; fi
+  fixture[$item]=$expected[$item]
+  record apply "verified $item $expected[$item]"
+done
+record complete verified
+review
+[[ ${#changes} == 0 && $previous == $release && $target == $release ]] || fail "second apply"
+history_output=$(verb=history review)
+[[ $history_output == *"apply verified db "*"complete verified"* ]] || fail "maintenance history"
+reject replay <<< "$entries"$'\n'"removed truncated"
+reject replay < <(print -rn -- "$entries")
+for invalid in "intent db" "verified cli absent" "approved previous=none target=none steps=db"; do
+  (record apply "$invalid"; reject review)
+done
+(
+  fixture[workerJob]=absent
+  review
+  approve_plan
+  fixture[coordJob]=absent
+  reject review
+)
+(
+  fixture[coordJob]=absent
+  fixture[workerJob]=absent
+  review
+  approve_plan
+  review
+  record apply "intent coordJob"
+  review
+  [[ "$changes" == "coordJob workerJob" ]] || fail "resume two missing registrations"
+  execute_plan >/dev/null
+  [[ "$writes" == "coordJob workerJob" ]] || fail "repair wrote unrelated resources"
+  review
+  [[ $phase == complete && ${#changes} == 0 ]] || fail "repair unfinished"
+)
 fixture[profile]=modified
 reject review
 action=undo
@@ -83,8 +173,33 @@ health='{"mode":"system","ok":true,"drained":false,"active":0,"held":0,"queued":
 reject review
 health=''
 reject review
-stage=removed
-for item in $changes; do fixture[$item]=absent; done
+health=$idle
+approve_plan
+for item in $changes; do
+  record undo "intent $item"
+  fixture[$item]=absent
+  if [[ $item == workerJob ]]; then
+    (
+      health=''
+      history_output=$(action=apply verb=history review)
+      [[ $history_output == *"undo intent workerJob"* ]] || fail "missing removal history"
+      reject review
+      health=$idle
+      review
+      execute_plan >/dev/null
+      [[ $writes[1] == coordJob && $fixture[db] == $expected[db] ]] || fail "interrupted undo"
+    )
+  fi
+  record undo "verified $item absent"
+  if [[ $item == coordJob ]]; then
+    review
+    [[ $changes[1] == worker && $previous == $release && $target == none ]] || fail "resume undo"
+    fixture[workerJob]=$expected[workerJob]
+    reject review
+    fixture[workerJob]=absent
+  fi
+done
+record removed verified
 review
 (( ${#changes} == 0 )) || fail "second undo"
 fixture[cli]=$expected[cli]

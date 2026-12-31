@@ -17,7 +17,7 @@ swift build -c release -j 4
 ./farol demo
 ```
 
-Look for `state=succeeded`, a receipt with `testCount=12` and the twelve named checks. Use only reviewed, synthetic input. The rehearsal shares your account's permissions. You do not need to enable Remote Login or install system services.
+Look for `"verified":true`, a receipt with `testCount=12` and the twelve named checks. Use only reviewed, synthetic input. The rehearsal shares your account's permissions. You do not need to enable Remote Login or install system services.
 
 ## Verify your change
 
@@ -27,10 +27,10 @@ Start with the smallest relevant check. For a bug fix, reproduce the failure fir
 | --- | --- |
 | Host inventory | `/bin/zsh -f tests/plan.zsh` |
 | Installer decisions, offline | `./deployment/test.zsh` |
-| Python client and MCP | `python3 -B client/test_farol.py -v` |
+| Python client and MCP | `python3 -B -m unittest discover -s client -p 'test_*.py' -v` |
 | Coordinator | `swift test -j 4 --filter CoordinatorTests` |
 
-Run `./tests/verify.zsh` for the complete local server suite. The [hardware drills](DRILLS.md) require a separate, authorized test environment. Identify any checks you could not run.
+Run `./tests/verify.zsh` for the complete local server suite. Set `FAROL_BUILD_DIR` to an absolute, private SwiftPM scratch directory to keep builds on another volume. Only verification, the demo and the rehearsal use this override. Ordinary `./farol` commands still select the checkout build. The [hardware drills](DRILLS.md) require a separate, authorized test environment. Identify any checks you could not run.
 
 ## Send a pull request
 

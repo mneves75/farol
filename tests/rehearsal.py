@@ -12,7 +12,7 @@ import sys
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
-BIN = ROOT / ".build/release/farold"
+BIN = Path(os.environ.get("FAROL_BUILD_DIR", ROOT / ".build")) / "release/farold"
 PROFILE = ROOT / "examples/desired-state.json"
 
 
@@ -78,6 +78,25 @@ def coordinator(path):
         service.stdout.close()
 
 
+def agent(home, name, expect=True, **args):
+    """Use a fresh stdio session each time, with the caller's saved expectations."""
+    frames = [
+        {"id": 0, "method": "initialize", "params": {"protocolVersion": "2025-06-18"}},
+        {"method": "notifications/initialized"},
+        {"id": 1, "method": "tools/call", "params": {"name": name, "arguments": args}},
+    ]
+    data = "".join(json.dumps(dict(frame, jsonrpc="2.0")) + "\n" for frame in frames)
+    proc = subprocess.run([sys.executable, "-B", ROOT/"client/farol.py", "--local", BIN, "mcp"],
+                          input=data, capture_output=True, text=True, check=True, timeout=30,
+                          env={**os.environ, "FAROL_HOME": str(home)})
+    hello, reply = map(json.loads, proc.stdout.splitlines())
+    check(hello["id"] == 0 and reply["id"] == 1, reply)
+    result = reply["result"]
+    body = json.loads(result["content"][0]["text"])
+    check(result["isError"] is not expect and body["ok"] is expect, (name, body))
+    return body
+
+
 def main():
     check(os.geteuid() != 0, "do not run as root")
     with home() as original, home() as fresh:
@@ -114,16 +133,29 @@ def main():
             replay = run(original,"submit",epoch,"build-a","canary")
             check(replay["receipt"]==receipt,"replay changed result")
             print("PASS disconnect, coordinator restart, replay, canary and artifact",receipt["testCount"],flush=True)
+            pin = dict(id="guided", origin="rehearsal", epoch=epoch)
+            pending = agent(original, "first", **pin)
+            check(pending["next"] == "follow" and not pending["verified"], pending)
+            check(run(original, "worker", "--once").get("id") == pin["id"], "wrong guided ID")
+            proof = agent(original, "follow", **pin)
+            check(proof["verified"] and len(proof["tests"]) == 12, proof)
+            check(agent(original, "first", False, **pin)["error"] == "id_in_use", "reused ID")
+            print("PASS guided canary across fresh MCP sessions, duplicate ID refused", flush=True)
             staged = run(original,"stage",epoch,ROOT / "examples/SwiftJob")
             digest = staged["digest"]
             run(original,"submit",epoch,"example","swift.test",digest,expect=False)
             inspection = run(original,"inspect",digest)
             check(base64.b64decode(inspection["files"]["main.swift"]) == (ROOT/"examples/SwiftJob/main.swift").read_bytes(),"wrong source")
-            run(original,"approve",epoch,digest,"swift.test","sum,reverse")
+            approval = run(original,"approve",epoch,digest,"swift.test","sum,reverse")
+            swift = dict(id="example", origin="rehearsal", epoch=epoch, digest=digest,
+                         tests=["sum", "reverse"], engine=approval["engine"])
             run(original,"submit",epoch,"example","swift.test",digest)
             result = run(original,"worker","--once")
             check(result.get("state")=="succeeded",(result,run(original,"status","example")))
             check(run(original,"artifact","example")["receipt"]["passed"]==["sum","reverse"],"wrong tests")
+            check(agent(original, "verify", **swift)["verified"], "MCP Swift proof")
+            omitted = agent(original, "verify", False, **dict(swift, tests=["sum"]))
+            check(not omitted["verified"], omitted)
             client = [sys.executable,"-B",str(ROOT/"client/farol.py"),"--local",str(BIN)]
             env = {**os.environ,"FAROL_HOME":str(original)}
             verify = client + ["verify","example","--origin","rehearsal","--epoch",epoch,"--digest",digest,"--tests"]
@@ -140,6 +172,8 @@ def main():
             run(original,"submit",epoch,"busy","canary",expect=False)
             backup = run(original,"backup",archive,stdin=key)
             check(run(original,"doctor")["backup"]=="exported_not_restore_verified","missing backup status")
+            before = agent(original, "diagnose", False, **pin)
+            check(before["restore"] == "unproven" and before["capacity"] == "blocked", before)
             check(hashlib.sha256(archive.read_bytes()).hexdigest()==backup["archiveSHA256"],backup)
             run(original,"backup",archive,stdin=key,expect=False)
         run(fresh,"restore",archive,stdin=secrets.token_bytes(32),expect=False)
@@ -150,6 +184,8 @@ def main():
             check(rotated!=epoch,"restore kept epoch")
             check(run(fresh,"doctor")["drained"],"restore is not drained")
             check(run(fresh,"doctor")["backup"]=="no_export_recorded","restored an export claim")
+            check(not agent(fresh, "verify", False, **pin)["verified"], "imported job verified")
+            check(agent(fresh, "follow", False, **pin)["next"] == "reconcile", "stale guide")
             historical = run(fresh,"artifact","build-a")
             check(historical["imported"] is True and historical["receipt"]==receipt,"lost provenance")
             check(receipt["mode"]=="rehearsal" and receipt["epoch"]==epoch,"wrong origin")
@@ -163,6 +199,14 @@ def main():
             run(fresh,"submit",epoch,"stale","canary",expect=False)
             run(fresh,"submit",rotated,"fresh","canary")
             check(run(fresh,"worker","--once").get("state")=="succeeded","fresh job did not run")
+            restored = dict(id="fresh", origin="rehearsal", epoch=rotated,
+                            priorId=pin["id"], priorEpoch=epoch)
+            run(fresh, "backup", fresh/"new.farol", stdin=key)
+            evidence = agent(fresh, "diagnose", **restored)
+            check(evidence["restore"] == "demonstrated" and evidence["work"] == "verified", evidence)
+            wrong = agent(fresh, "diagnose", False, **dict(restored, priorId="example"))
+            check(wrong["restore"] == "unproven" and wrong["work"] == "verified", wrong)
+            print("PASS independent pre/post-restore evidence and wrong history refusal", flush=True)
             print("PASS encrypted snapshot, wrong-key refusal, re-enrollment and new canary",flush=True)
         # Simulate a lost executor without leaving an orphan or injecting an executable.
         with sqlite3.connect(fresh / "state/jobs.sqlite") as db:

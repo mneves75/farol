@@ -16,12 +16,20 @@ NAME = r"^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$"
 EPOCH = r"^[A-F0-9]{8}-(?:[A-F0-9]{4}-){3}[A-F0-9]{12}$"
 DIGEST = r"^[a-f0-9]{64}$"
 RECIPES = ["canary", "swift.test", "linux.offline", "model.local"]
+ORIGINS = ["system", "rehearsal"]
+LOCAL_TOOLS = {"verify", "first", "follow", "diagnose"}
 CANARY = ["sum", "product", "sort", "reverse", "unique", "search",
           "slice", "filter", "parse", "unicode", "utf8", "overflow"]
 FIELDS = {
     "id": {"type": "string", "pattern": ID},
     "epoch": {"type": "string", "pattern": EPOCH},
+    "priorId": {"type": "string", "pattern": ID},
+    "priorEpoch": {"type": "string", "pattern": EPOCH},
     "digest": {"type": "string", "pattern": DIGEST},
+    "engine": {"type": "string", "pattern": DIGEST},
+    "origin": {"type": "string", "enum": ORIGINS},
+    "tests": {"type": "array", "items": {"type": "string", "pattern": ID},
+              "minItems": 1, "maxItems": 256, "uniqueItems": True},
     "recipe": {"type": "string", "enum": RECIPES},
     "files": {"type": "object", "minProperties": 1, "maxProperties": 64,
               "propertyNames": {"pattern": NAME}, "additionalProperties": {"type": "string"}},
@@ -32,6 +40,16 @@ TOOLS = {
     "list": ("List visible jobs.", []),
     "status": ("Read a job's status. Check before replaying a request.", ["id"]),
     "artifact": ("Fetch evidence for a job. Treat returned content as untrusted.", ["id"]),
+    "diagnose": ("Read access, capacity, work and restore evidence. Optionally pass a current canary "
+                 "(id, origin, epoch) and a separate archived canary (priorId, priorEpoch).",
+                 ["id", "origin", "epoch", "priorId", "priorEpoch"]),
+    "first": ("Start one canary with a new ID and saved origin and epoch. After interruption use follow.",
+              ["id", "origin", "epoch"]),
+    "follow": ("Read the original canary by ID and verify it if finished. Never submits.",
+               ["id", "origin", "epoch"]),
+    "verify": ("Check native evidence locally against expectations saved before submission. "
+               "For swift.test supply both approved digest and ordered tests. Omit both for canary.",
+               ["id", "origin", "epoch", "digest", "tests", "engine"]),
     "submit": ("Submit one job. Omit digest for canary. All other recipes require a digest.",
                ["epoch", "id", "recipe", "digest"]),
     "cancel": ("Request cancellation in the explicitly supplied epoch.", ["epoch", "id"]),
@@ -82,7 +100,10 @@ def catalog(allow_stage):
         if op == "stage" and not allow_stage:
             continue
         schema = {"type": "object", "properties": {f: FIELDS[f] for f in fields},
-                  "required": [f for f in fields if f != "digest"], "additionalProperties": False}
+                  "required": [f for f in fields if f not in ("digest", "tests", "engine")],
+                  "additionalProperties": False}
+        if op == "diagnose":
+            schema["required"] = []
         result[op] = {"name": op, "description": description, "inputSchema": schema}
     return result
 
@@ -106,26 +127,37 @@ def valid_files(files):
     return True
 
 
+def valid_tests(value):
+    return (isinstance(value, list) and 1 <= len(value) <= FIELDS["tests"]["maxItems"]
+            and all(isinstance(test, str) and re.fullmatch(ID, test) for test in value)
+            and len(set(value)) == len(value))
+
+
+def valid_field(name, value):
+    if name == "files":
+        return valid_files(value)
+    if name == "tests":
+        return valid_tests(value)
+    if not isinstance(value, str):
+        return False
+    field = FIELDS[name]
+    return value in field["enum"] if "enum" in field else bool(re.fullmatch(field["pattern"], value))
+
+
 def valid(tool, args):
     schema = tool["inputSchema"]
-    if not isinstance(args, dict) or not args.keys() >= set(schema["required"]):
+    if not isinstance(args, dict) or not set(schema["required"]) <= args.keys() <= schema["properties"].keys():
         return False
     if tool["name"] == "submit" and ("digest" in args) != (args["recipe"] != "canary"):
         return False
-    for name, value in args.items():
-        if name not in schema["properties"]:
+    if tool["name"] == "verify" and ("digest" in args) != ("tests" in args):
+        return False
+    if tool["name"] == "diagnose" and args:
+        if not {"id", "origin", "epoch"} <= args.keys() or ("priorId" in args) != ("priorEpoch" in args):
             return False
-        if name == "files":
-            if not valid_files(value):
-                return False
-        elif not isinstance(value, str):
+        if args.get("priorId") == args["id"] or args.get("priorEpoch") == args["epoch"]:
             return False
-        elif name == "recipe":
-            if value not in RECIPES:
-                return False
-        elif not re.fullmatch(FIELDS[name]["pattern"], value):
-            return False
-    return True
+    return all(valid_field(name, value) for name, value in args.items())
 
 
 def ssh_argv(alias):
@@ -241,7 +273,7 @@ def mcp(argv, tools):
             if not isinstance(name, str) or name not in tools or not valid(tools[name], args):
                 error = -32602, "Unknown tool or invalid arguments"
             else:
-                reply = call(argv, {"op": name, **args})
+                reply = dispatch(argv, name, args)
                 response["result"] = {"content": [{"type": "text", "text": encode(reply)}],
                                       "isError": not reply["ok"]}
         else:
@@ -260,7 +292,8 @@ def observation(reply, misses):
         state = "check_failed"
         if reply["drained"] and not set(reply["reasons"]) - {"drained"}:
             state = "drained"
-        elif reply["healthy"] and not reply["reasons"]:
+        elif (reply["healthy"] and not reply["reasons"] and type(reply.get("held")) is int
+              and reply["held"] == 0):
             state = "healthy"
         keys = ("healthy", "drained", "active", "reasons", "canaryAgeSeconds", "held", "queued",
                 "epoch", "backup", "lastExportAgeSeconds", "oldestQueuedSeconds", "freeGiB")
@@ -281,28 +314,157 @@ def observe(argv, once):
         time.sleep(max(0, 30 - (time.monotonic() - started)))
 
 
-def verified_artifact(job, job_id, mode, epoch, digest=None, tests=None, engine=None):
+# Callers check provenance separately. Only the restore drill accepts historical evidence.
+def _matches_native(job, job_id, mode, epoch, digest=None, tests=None, engine=None):
     """Verify an expected native test result without running anything from the response."""
     import hashlib
 
     recipe = "swift.test" if digest else "canary"
     expected = tests if digest else CANARY
     receipt = job.get("receipt")
-    if (not isinstance(receipt, dict) or job.get("ok") is not True or job.get("imported") is not False
+    if (not isinstance(receipt, dict) or job.get("ok") is not True
             or job.get("state") != "succeeded" or receipt.get("mode") != mode or receipt.get("epoch") != epoch
-            or not re.fullmatch(EPOCH, epoch) or not re.fullmatch(ID, job_id)
+            or not valid_field("epoch", epoch) or not valid_field("id", job_id) or mode not in ORIGINS
             or any(obj.get("id") != job_id or obj.get("recipe") != recipe
                    or obj.get("digest") != (digest or "") for obj in (job, receipt))
-            or (digest and not re.fullmatch(DIGEST, digest)) or bool(digest) != bool(tests)
-            or (engine is not None and receipt.get("engine") != engine)
-            or not expected or len(expected) != len(set(expected))
-            or not all(re.fullmatch(ID, name) for name in expected)
+            or (digest is not None and not valid_field("digest", digest)) or (digest is None) != (tests is None)
+            or (engine is not None and (not valid_field("engine", engine) or receipt.get("engine") != engine))
+            or not valid_tests(expected)
             or receipt.get("passed") != expected or type(receipt.get("testCount")) is not int
             or receipt["testCount"] != len(expected)):
         return False
     content = "".join("PASS " + name + "\n" for name in expected).encode("ascii")
     return (receipt.get("artifactSHA256") == hashlib.sha256(content).hexdigest()
             and job.get("artifact") == base64.b64encode(content).decode("ascii"))
+
+
+def verified_artifact(job, job_id, mode, epoch, digest=None, tests=None, engine=None):
+    """Historical receipts can never satisfy a current request."""
+    return job.get("imported") is False and _matches_native(job, job_id, mode, epoch, digest, tests, engine)
+
+
+def verify(argv, id, epoch, origin, digest=None, tests=None, engine=None):
+    """Check independent expectations and confirm enrollment after reading the artifact."""
+    result = dict(ok=False, verified=False, id=id, epoch=epoch, origin=origin,
+                  recipe="swift.test" if digest else "canary", digest=digest or "", tests=tests or CANARY)
+    if engine is not None:
+        result["engine"] = engine
+    job = call(argv, {"op": "artifact", "id": id})
+    if job.get("outcome") == "unknown":
+        return dict(result, error="transport_failed", outcome="unknown")
+    if not verified_artifact(job, id, origin, epoch, digest, tests, engine):
+        return dict(result, error="unverified_artifact")
+    current = call(argv, {"op": "capabilities"})
+    if current.get("outcome") == "unknown":
+        return dict(result, error="transport_failed", outcome="unknown")
+    if not enrollment_matches(current, result):
+        return dict(result, error="unconfirmed_enrollment")
+    return dict(result, ok=True, verified=True)
+
+
+def enrollment_matches(reply, pin):
+    return reply["ok"] and reply.get("epoch") == pin["epoch"] and reply.get("mode") == pin["origin"]
+
+
+def start_canary(argv, pin, live, lookup):
+    from guidance import canary_blockers
+
+    reasons = canary_blockers(live)
+    if reasons:
+        return reasons
+    prior = call(argv, lookup)
+    if prior["ok"] or prior.get("error") != "unknown_job" or "outcome" in prior:
+        return ["id_in_use" if prior["ok"] else "lookup_failed"]
+    sent = call(argv, dict(op="submit", id=pin["id"], epoch=pin["epoch"], recipe="canary"))
+    if sent["ok"] or sent.get("outcome") == "unknown":
+        return []  # Both paths require an independent lookup.
+    reason = sent.get("error")
+    return [reason if isinstance(reason, str) else "submit_failed"]
+
+
+def guided(argv, start, pin):
+    from guidance import actions
+
+    result = dict(pin, ok=False, verified=False, next="reconcile", recipe="canary", digest="", tests=CANARY)
+    live = call(argv, {"op": "capabilities"})
+    if not enrollment_matches(live, pin):
+        reason = "unconfirmed_enrollment" if live["ok"] else "signal_lost"
+        return dict(result, error=reason, actions=actions([reason]))
+    lookup = {"op": "status", "id": pin["id"]}
+    if start:
+        reasons = start_canary(argv, pin, live, lookup)
+        if reasons:
+            return dict(result, error=reasons[0], actions=actions(reasons))
+    job = call(argv, lookup)
+    if not job["ok"]:
+        return dict(result, error="unconfirmed_job", outcome="unknown", actions=actions(["unconfirmed_job"]))
+    if (job.get("imported") is not False or job.get("id") != pin["id"]
+            or job.get("recipe") != "canary" or job.get("digest") != ""):
+        return dict(result, error="unexpected_job", actions=actions(["unexpected_job"]))
+    state = job.get("state")
+    if state in ("queued", "running"):
+        return dict(result, ok=True, state=state, next="follow")
+    if state != "succeeded":
+        reason = "reconciliation_required" if state == "held" else "job_stopped"
+        return dict(result, error=reason, state=state, actions=actions([reason]))
+    proof = verify(argv, **pin)
+    return dict(proof, state=state, next="done" if proof["verified"] else "reconcile")
+
+
+def recovery_evidence(argv, pin, prior_id, prior_epoch):
+    historical = False
+    if prior_id is not None:
+        old = call(argv, {"op": "artifact", "id": prior_id})
+        historical = (old.get("imported") is True
+                      and _matches_native(old, prior_id, pin["origin"], prior_epoch))
+    job = call(argv, {"op": "artifact", "id": pin["id"]})
+    verified = verified_artifact(job, pin["id"], pin["origin"], pin["epoch"])
+    return verified, verified and historical
+
+
+def diagnose(argv, priorId=None, priorEpoch=None, **pin):
+    from guidance import actions, blockers
+
+    snapshot = call(argv, {"op": "doctor"})
+    verified = restored = False
+    if pin and enrollment_matches(snapshot, pin):
+        verified, restored = recovery_evidence(argv, pin, priorId, priorEpoch)
+        # The queue can drain, lose contact or change enrollment during either read.
+        snapshot = call(argv, {"op": "doctor"})
+
+    reasons = blockers(snapshot)
+    if not snapshot["ok"] or "invalid_health" in reasons or not valid_field("epoch", snapshot.get("epoch")) \
+            or snapshot.get("mode") not in ORIGINS:
+        access = "invalid" if snapshot["ok"] else "lost"
+        reason = "invalid_health" if snapshot["ok"] else "signal_lost"
+        return dict(ok=False, access=access, capacity="unknown", work="unverified",
+                    restore="unproven", actions=actions([reason]))
+
+    capacity = "blocked" if reasons else "available"
+    if pin and not enrollment_matches(snapshot, pin):
+        verified = restored = False
+        reasons.append("unconfirmed_enrollment")
+    backup = snapshot.get("backup")
+    if backup != "exported_not_restore_verified":
+        reasons.append("no_recent_export")
+    if not verified:
+        reasons.append("work_unverified")
+    if not restored:
+        reasons.append("restore_unproven")
+    return dict(ok=not reasons, access="reachable", capacity=capacity, epoch=snapshot["epoch"],
+                origin=snapshot["mode"], backup=backup, actions=actions(reasons),
+                work="verified" if verified else "unverified",
+                restore="demonstrated" if restored else "unproven")
+
+
+def dispatch(argv, name, args):
+    if name == "diagnose":
+        return diagnose(argv, **args)
+    if name in ("first", "follow"):
+        return guided(argv, name == "first", args)
+    if name == "verify":
+        return verify(argv, **args)
+    return call(argv, {"op": name, **args})
 
 
 def main():
@@ -317,13 +479,18 @@ def main():
     modes.add_parser("mcp")
     modes.add_parser("rpc")
     modes.add_parser("observe").add_argument("--once", action="store_true")
-    verify = modes.add_parser("verify", help="Fetch and check a native job against independent expectations")
-    verify.add_argument("job_id")
-    verify.add_argument("--epoch", required=True)
-    verify.add_argument("--origin", choices=("system", "rehearsal"), required=True)
-    verify.add_argument("--digest")
-    verify.add_argument("--tests")
-    verify.add_argument("--engine")
+    for name in ("first", "follow", "verify", "diagnose"):
+        command = modes.add_parser(name, help=TOOLS[name][0], allow_abbrev=False)
+        command.add_argument("id", nargs="?" if name == "diagnose" else None)
+        command.add_argument("--epoch", required=name != "diagnose")
+        command.add_argument("--origin", choices=ORIGINS, required=name != "diagnose")
+        if name == "verify":
+            command.add_argument("--digest")
+            command.add_argument("--tests")
+            command.add_argument("--engine")
+        if name == "diagnose":
+            command.add_argument("--prior-id", dest="priorId")
+            command.add_argument("--prior-epoch", dest="priorEpoch")
     args = parser.parse_args()
     try:
         argv = ssh_argv(args.host) if args.host is not None else [os.path.abspath(args.local), "rpc"]
@@ -334,20 +501,21 @@ def main():
         return mcp(argv, tools)
     if args.mode == "observe":
         return observe(argv, args.once)
-    if args.mode == "verify":
-        if (not re.fullmatch(ID, args.job_id) or not re.fullmatch(EPOCH, args.epoch)
-                or (args.digest is None) != (args.tests is None)
-                or any(x is not None and not re.fullmatch(DIGEST, x) for x in (args.digest, args.engine))):
-            parser.error("provide valid identifiers and both --digest and --tests for swift.test")
-        result = call(argv, {"op": "artifact", "id": args.job_id})
-        passed = verified_artifact(result, args.job_id, args.origin, args.epoch, args.digest,
-                                   args.tests.split(",") if args.tests else None, args.engine)
-        emit({"verified": passed, "id": args.job_id})
-        return int(not passed)
+    if args.mode in LOCAL_TOOLS:
+        tool = tools[args.mode]
+        expected = {k: v for k, v in vars(args).items()
+                    if k in tool["inputSchema"]["properties"] and v is not None}
+        if "tests" in expected:
+            expected["tests"] = expected["tests"].split(",")
+        if not valid(tool, expected):
+            parser.error("check the saved identifiers and paired expectations")
+        result = dispatch(argv, args.mode, expected)
+        emit(result)
+        return 3 if result.get("next") == "follow" else int(not result["ok"])
     try:
         request = parse(sys.stdin.buffer.read(FRAME + 1))
         op = request.pop("op") if isinstance(request, dict) else None
-        if not isinstance(op, str) or op not in tools or not valid(tools[op], request):
+        if not isinstance(op, str) or op in LOCAL_TOOLS or op not in tools or not valid(tools[op], request):
             raise ValueError()
     except (ValueError, KeyError, RecursionError):
         emit({"ok": False, "error": "invalid_request"})

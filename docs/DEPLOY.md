@@ -11,7 +11,7 @@ Supply an existing macOS executable. The preview hashes it without executing it.
 ./deployment/farol-install.zsh preview "$PWD/.build/release/farold"
 ```
 
-The preview lists the fixed destinations, owners, modes and SHA-256 digests. It reads no accounts, launchd state or receipt. The test uses `/bin/echo` as inert input and synthetic observations for first install, interrupted apply, reapply, changed state and removal. Neither command establishes release trust or checks the Mac's readiness.
+The preview lists the fixed destinations, owners, modes and SHA-256 digests. It reads no accounts, launchd state or receipt. The test uses `/bin/echo` as inert input, an in-memory journal and synthetic resource reads and writes for first install, interrupted apply, reapply, changed state and removal. Neither command establishes release trust or checks the Mac's readiness.
 
 ## Prepare an approved release
 
@@ -68,9 +68,30 @@ Both services run in the system domain after unlock. Only launchd starts them. T
 
 Verification compares the files, owners, modes, launchd paths, process UIDs and arguments, then checks for a system doctor response and recent worker contact. A fresh system starts drained and unqualified. Review doctor blockers and run the canary, denial, restore and logged-out boot drills separately. Installation alone does not authorize jobs.
 
-## Interruption and removal
+## Inspect maintenance and resume
 
-On interruption, inspect the journal and run the corresponding plan again. A partial apply can resume from matching observations. Unrecognized journal state, changed files, a running job with unexpected metadata, or failed verification requires operator investigation. A missing launchd registration can be recreated by a new approved apply. Do not erase the journal to force a reinstall.
+Use the authenticated kit that started the operation. The read-only history command checks the same signature, host and account bindings as a plan. It prints each approval’s ordered steps and the events with their plan fingerprint, UTC time and operator UID. It compares the journal with current resources even when a removal is waiting for the coordinator. The plan still enforces the drain check. It grants no approval.
+
+```sh
+sudo "$tool" history "$cli" "$team"
+```
+
+| Output | How to read it |
+| --- | --- |
+| `previous` / `target` | Last completed version and requested version. Each version is the SHA-256 of the signed manifest, including the installer. `none` means no completed installation or a removal target. |
+| `verified` / `seen` | Last confirmed resource state and fresh observation. A match alone cannot prove a previous operation was authorized. |
+| `unconfirmed` | The operation whose intent was recorded before interruption. It may already have written its resource. |
+| `pending` / `final` | Remaining creates or removals in order, and any outstanding final service or removal check. Zero file changes alone does not prove completion. |
+
+After interruption, run `plan` for an apply or `plan-undo` for a removal. Review the new observations and authorize that exact plan again. If the outstanding write already matches its target the installer records the observation and skips the write. Other steps must still match their last verified state. A missing verified file or an unexpected matching file with no recorded intent blocks resumption. Once a completed installation loses a launchd registration, a new approved apply can recreate it. After interruption, only the registrations missing in that approved repair may still be absent. A coordinator lost during removal without verified removal still requires supervised reconciliation.
+
+**Restart during installation or removal.** Both launch definitions use `RunAtLoad`. A reboot after writing a plist can register a service before its recorded intent. A reboot during removal can bring back a job whose unload was already verified. Both look like external drift. The installer stops in either case.
+
+Fence client traffic and preserve the journal. Have the operator compare the signed plist, label, executable, owner and running process with the last verified state. Confirm the queue is drained and idle and that no executor is still working. If the job is proven to belong to this installation and the journal requires it absent, the operator can authorize unloading only that registration during the maintenance window. Re-run the original plan and review the new approval. If ownership or idle state is uncertain, keep the installation fenced for recovery.
+
+Keep the journal and original release intact. A different kit cannot take ownership. A v2 mismatch reports the recorded and reviewed digests for handover. The older v1 receipt combined the installation and release into a single hash, so the new kit cannot recover its release version. Use the original signed kit to verify or remove that installation. The journal uses append-only writes without a disk flush guarantee. A lost intent after power failure, damaged history or drift requires operator investigation. Never delete the journal to force a reinstall.
+
+## Removal
 
 Before removal, stop client traffic and let queued work finish or cancel it with authorization. Drain, wait for active work to finish, reconcile held work and export the queue backup, artifacts, logs and receipts. Preserve the signed release. Keep other operators from resuming dispatch during this window.
 

@@ -8,7 +8,7 @@ if (( $+commands[agent-test-lock] )) && [[ ${1:-} != --under-lock ]]; then
   exec agent-test-lock --lane farol-demo -- /bin/zsh -f "${0:A}" --under-lock
 fi
 (( EUID != 0 )) || { print -u2 'Run as a standard user.'; exit 1; }
-binary="$PWD/.build/release/farold"
+binary="${FAROL_BUILD_DIR:-$PWD/.build}/release/farold"
 [[ -x $binary ]] || { print -u2 'Run swift build -c release first.'; exit 69; }
 export FAROL_HOME
 FAROL_HOME=$(/usr/bin/mktemp -d "$PWD/.fXXXXXX")
@@ -39,5 +39,14 @@ epoch=$("$binary" capabilities | field epoch)
 report=$("$binary" status morning-test)
 print -r -- "$report"
 [[ $(field state <<< "$report") == succeeded && $(field receipt.testCount <<< "$report") == 12 ]]
-"$binary" artifact morning-test | field artifact | /usr/bin/base64 -D
+# Show only the exact PASS lines reconstructed and matched by the independent client.
+proof=$(python3 -B client/farol.py --local "$binary" follow morning-test --origin rehearsal --epoch "$epoch") ||
+  { print -ru2 -- "$proof"; exit 1; }
+print -r -- "$proof"
+python3 -B -c 'import json, sys
+proof = json.load(sys.stdin)
+if proof["verified"] is not True:
+    sys.exit("Independent verification failed")
+for name in proof["tests"]:
+    print("PASS", name)' <<< "$proof"
 print 'Demo finished. Its private database will go to Trash.'

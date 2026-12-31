@@ -58,6 +58,8 @@ Only after `state=succeeded` fetch `./farol artifact morning-42`. Compare the ba
 
 The queue retains job identifiers, digests and terminal dispositions to prevent replay. After verifying an external backup and obtaining approval for removal, the operator can explicitly run `expire-results EPOCH`. This irreversibly clears receipts, artifacts and test metadata from terminal jobs finished more than 30 days ago. Their state becomes `expired` and the previous disposition is recorded in `reason`. Replay returns the expired entry. To release old inputs, revoke their approval, then run `prune EPOCH`. A bundle referenced by any unexpired job stays pinned. SQLite can reuse the freed pages. This action does not guarantee secure erasure or reduce the file length. There is no automatic deletion of completed work or remote replication.
 
+The [client diagnosis](CLIENT.md#diagnose-without-changing-the-machine) separates access, capacity, independent job verification and restore evidence. Run it on the recovered instance with two saved canary IDs and their distinct epochs.
+
 The health response distinguishes `no_export_recorded`, `exported_not_restore_verified` and `overdue` (24 hours since the last export). It also includes free GiB and the oldest queued age when available. The [observer and soak summary](CLIENT.md) can track these from a second device.
 
 ## Encrypted export and disaster recovery

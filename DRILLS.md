@@ -29,7 +29,7 @@ Stage B rehearses the host profile and fixture restore. Stage C covers C3 in the
 |---|---|---|
 | C1 | Fresh install, second apply, then modify an owned setting as the operator | First diff is explicit. Second diff empty. Undo detects conflicting change and preserves it |
 | C2 | Interrupt the installer between write and receipt on an isolated test installation | Re-probe finds partial work. Recovery neither duplicates service accounts nor overwrites drift |
-| C3 | Submit the known fixture privately, disconnect before acknowledgment, resubmit the same ID and replay after receipt expiry | One logical job and one accepted result. Changed bundle gives conflict. Expired result stays expired. After restore, stale enrollment IDs cannot start jobs |
+| C3 | Submit the known fixture privately, disconnect before acknowledgment, follow the same ID without resubmitting and separately test replay after receipt expiry | One logical job and one accepted result. Changed bundle gives conflict. Expired result stays expired. After restore, stale enrollment IDs cannot start jobs |
 | C4 | Use a disallowed identity and an unreviewed plugin. Once staging exists, supply a partial bundle, colliding names and oversized input | None reaches a native worker. Reject commands, arbitrary paths or another caller's artifact ID. Valid staging yields a digest and no authorization |
 | C5 | Leave all GUI users logged out. Restart and observe from another device before and after an authorized unlock | Record preboot reachability and post-unlock worker UID. A new canary succeeds without a GUI session. If the unlock flow logs in a user, test logout separately and record the distinction |
 | C6 | On a spare idle mini, separately test restoration after simulated utility loss, clean UPS shutdown with output cycling, and shutdown with AC still present | Record what powered on, whether the gateway returned, whether unlock required local presence and when a real job passed. Never equate power with readiness |
@@ -43,6 +43,14 @@ Stage B rehearses the host profile and fixture restore. Stage C covers C3 in the
 | C14 | Remove the pilot from the test install after drain and export | Owned jobs disappear. Independent services, modified settings, retained data and owner access survive |
 
 **Timing sheet.** Record UTC and elapsed time at power return, network ready, verified unlock prompt, unlock complete, daemon ready, first valid canary, first new job complete and GUI available. Separate time spent waiting for a person from service startup. If a step is invisible, record unknown. If recovery requires an operator, advertise operator-assisted recovery even after ten successful tests.
+
+## Separate clean window and performance comparison
+
+Outside C5, C6, C11 and C13, gather [observer evidence](docs/CLIENT.md#measure-a-72-hour-pilot) for at least 72 hours. Require 8,641 or more healthy samples with gaps of 45 seconds or less. Keep failed windows and every interruption. A synthetic log only checks the classifier.
+
+For a proposed faster client, pair runs on the same dedicated mini, client, release, network and approved inputs. Alternate the order of baseline and candidate. Separate cold and warm runs and small reads from 6 MiB transfers. Record end-to-end time from client launch through independent verification. Measure startup, encoding, SSH, queue wait, execution and verification separately where observable. Leave unmeasured stages unknown.
+
+Report median, p95, peak resident memory, idle CPU and measured energy per workload. Investigate a replacement only for a stage accounting for at least 20% of total time. Require a repeatable 10% reduction in end-to-end p95 without higher peak memory. Compare exact bytes and rejection behavior for malformed JSON, size limits, deadlines and lost replies. Preserve SSH and CryptoKit.
 
 ## Optional profiles
 

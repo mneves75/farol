@@ -1,6 +1,6 @@
 # Farol laptop client
 
-Use Python 3.9+ on the operator's Mac or Linux laptop. The [adapter](../client/farol.py) uses the standard library and opens no listener. Python is unnecessary on the server. Run the offline checks from the repository root with `python3 -B client/test_farol.py -v`. They start a fake local executable and inspect SSH arguments without opening a connection.
+Use Python 3.9+ on the operator's Mac or Linux laptop. The [adapter](../client/farol.py) uses the standard library and opens no listener. Python is unnecessary on the server. Run the offline checks from the repository root with `python3 -B -m unittest discover -s client -p 'test_*.py' -v`. They start a fake local executable and inspect SSH arguments without opening a connection.
 
 ## Local rehearsal
 
@@ -13,9 +13,51 @@ python3 -B client/farol.py --local .build/release/farold observe --once
 
 The one-shot `rpc` command reads one UTF-8 JSON object through EOF. It writes a single JSON reply. Exit 0 means RPC success, 1 means rejection or transport failure, 2 means invalid input. A successful submission acknowledges a request. Verify terminal status and artifact separately.
 
+## Guide one job from a fresh agent session
+
+Start with the built-in canary. It runs twelve named checks and takes no uploaded input. Use the ordinary client role and keep the worker running in another terminal. A system installation requires operator qualification and admission first.
+
+1. Read `capabilities`. Compare the mode with the intended target and check the recipe. Confirm the target independently. The epoch identifies an enrollment and cannot authenticate a machine.
+2. **Before submitting**, save a unique random ID, expected origin and observed epoch in the calling workspace. Keep one writer per ID. The client never writes to an agent-selected file.
+3. Call `first` once with those arguments. It checks the live enrollment, worker, queue and ID. Only an explicit `unknown_job` at this initial lookup permits submission. A missing canary proof alone is allowed because this job can supply it.
+4. For `next=follow`, wait briefly and call `follow` with the same arguments. After a disconnect, use only `follow`, even across a new session. It reads status and verifies a completed artifact. It has no write path. Stop on `reconcile` and ask the operator to resolve the original ID. A missing ID after submission could mean a restored queue.
+5. Accept only `verified=true`. Keep the origin, epoch, ID, digest (empty for a canary) and ordered test names with the verdict. A job can pass while the host still needs a restore drill.
+
+For an isolated local rehearsal, save the printed values before running `first`. To recover in another terminal, use those saved values without generating new ones.
+
+```sh
+id=$(/usr/bin/uuidgen)
+epoch=$(./farol capabilities | /usr/bin/plutil -extract epoch raw -)
+printf 'id=%s origin=rehearsal epoch=%s\n' "$id" "$epoch"
+python3 -B client/farol.py --local .build/release/farold first "$id" --origin rehearsal --epoch "$epoch"
+python3 -B client/farol.py --local .build/release/farold follow "$id" --origin rehearsal --epoch "$epoch"
+```
+
+For `first` and `follow`, exit 3 means queued or running, 0 means verified, 1 means blocked or unverified, and 2 means bad arguments. Each invocation checks status once after admission or during follow-up. The initial ID lookup and submission are separate transactions.
+
+## Diagnose without changing the machine
+
+`diagnose` alone needs only observer access. It checks access and capacity and lists missing evidence. Use the ordinary client role for artifact checks. Supply a current canary to check work. On an isolated restored instance, also supply a known canary from before the backup.
+
+```sh
+python3 -B client/farol.py --host farol-observer diagnose
+python3 -B client/farol.py --local .build/release/farold diagnose "$new_id" \
+  --origin rehearsal --epoch "$new_epoch" --prior-id "$old_id" --prior-epoch "$old_epoch"
+```
+
+| Field | What it establishes |
+|---|---|
+| `access` | Whether a usable health reply arrived. Lost contact cannot identify an outage, an unlock screen or a broken route. |
+| `capacity` | Whether this snapshot shows room to work. A busy worker, held work, drain and pressure each have a specific next action. |
+| `work` | A supplied current canary passed independent verification. A heartbeat alone is insufficient. |
+| `restore` | The target returned an imported canary matching the saved old enrollment and a different, verified canary in the new enrollment. |
+| `backup` | The coordinator's export status. A recent export cannot substitute for either canary. |
+
+Exit 0 requires all four checks and a recent export. An incomplete drill returns 1 with suggested actions, even when access is healthy. A new machine correctly shows `restore=unproven`. Perform the [isolated recovery drill](OPERATIONS.md#encrypted-export-and-disaster-recovery) separately. These results cannot establish a particular archive's off-host durability, power recovery or another machine's readiness.
+
 ## Verify a native result independently
 
-Take the epoch, digest, test names and optional engine fingerprint from your own submission and the operator approval. Example commands for a local rehearsal follow.
+For Swift, **save approved expectations before submission**. Keep the ID, origin, epoch, digest, ordered test names and optional engine fingerprint from the operator's review. Never reconstruct them from the returned job. The verifier compares bytes and SHA-256, then checks the live enrollment again. Example commands for a local rehearsal follow.
 
 ```sh
 python3 -B client/farol.py --local .build/release/farold verify first-job \
@@ -47,18 +89,28 @@ Configure your MCP host to launch the following process on the laptop. Replace b
 }
 ```
 
-The adapter handles one JSON-RPC request per line, serially. Send `initialize` and `notifications/initialized` before `tools/list` or `tools/call`. Each call returns the RPC reply as JSON text, with `isError` on a failed exchange. Treat remote output and artifact bytes as untrusted data. The table gives the arguments for MCP. For one-shot RPC, add the corresponding `op` field.
+The adapter handles one JSON-RPC request per line, serially. Send `initialize` and `notifications/initialized` before `tools/list` or `tools/call`. Each call returns the RPC reply as JSON text, with `isError` on a failed exchange. Treat remote output and artifact bytes as untrusted data. The table gives the arguments for MCP. Only remote operations accept the corresponding `op` in one-shot RPC. The four local tools compose existing requests and cannot be forwarded as server operations.
 
 | Tool | Arguments | Use |
 |---|---|---|
 | `capabilities` | none | Check current policy and capture the enrollment `epoch` |
 | `doctor` | none | Request a fresh health check |
+| `first` (local) | `id`, `origin`, `epoch` | Start one canary. Save arguments before the call |
+| `follow` (local) | Same as `first` | Query the original canary and verify terminal success |
+| `verify` (local) | `id`, `origin`, `epoch`, optional `engine` | For Swift also supply `digest` and the approved `tests` array in order |
+| `diagnose` (local) | None, or the `first` arguments with optional `priorId` and `priorEpoch` together | Explain access, capacity, work and restore evidence |
 | `list` | none | Inspect visible jobs |
 | `submit` | `epoch`, `id`, `recipe`, conditional `digest` | Omit digest for `canary`. Supply a 64-character lowercase hex digest for `swift.test`, `linux.offline` or `model.local` |
 | `status` | `id` | Reconcile after disconnect or poll until terminal |
 | `artifact` | `id` | Fetch available evidence |
 | `cancel` | `epoch`, `id` | Request cancellation, then verify status |
 | `stage` | `epoch`, `files` | Available only with explicit operator opt-in |
+
+For example, save these arguments before submitting an approved Swift digest. Use the same object for MCP `verify` after completion. Replace the illustrative values with the ones you recorded. CLI `--tests sum,reverse` expresses the same ordered list.
+
+```json
+{"id":"swift-42","origin":"rehearsal","epoch":"789ABD21-5B6E-4BA1-BE32-F09984734C19","digest":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","tests":["sum","reverse"]}
+```
 
 Choose a unique job ID of 1–64 ASCII letters, digits, dots, underscores or hyphens, starting with a letter or digit. Use the exact uppercase UUID returned by `capabilities` for each write. For example, replace the illustrative epoch below before submitting.
 
@@ -92,7 +144,7 @@ A complete response resets the miss counter, even when the check fails. The obse
 
 ## Measure a 72-hour pilot
 
-Run the observer on an independent, continuously powered laptop using a dedicated observer alias. Choose a new private log file. Keep the first and last samples at least 72 hours apart. Stop with Ctrl-C and run the second command.
+Run the observer on an independent, continuously powered laptop using a dedicated observer alias. Choose a new private log file. Measure a separate clean window outside restart and power drills. Keep the first and last samples at least 72 hours apart. Stop with Ctrl-C and run the second command.
 
 ```sh
 (umask 077 && set -C && python3 -B client/farol.py --host farol-observer observe > observations.jsonl)
