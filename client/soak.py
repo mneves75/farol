@@ -4,7 +4,7 @@ from datetime import datetime
 import json
 import sys
 
-from farol import parse
+from farol import decode_json
 
 
 def summarize(samples):
@@ -54,7 +54,7 @@ def main(stream):
                 return
             if len(line) > 16384 or not line.endswith(b"\n"):
                 raise ValueError("partial or oversized sample")
-            yield parse(line)
+            yield decode_json(line)
 
     try:
         result = summarize(records())

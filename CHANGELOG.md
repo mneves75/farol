@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Reduce CPU time and peak memory when summarizing observer logs. The offline reader reuses the strict JSON decoder and skips loading the transport and argument parser. No new runtime is required.
+
 ## 1.1.0 · release candidate
 
 - Keep a recovered job held when all waiting slots are full. Free one slot before retrying.

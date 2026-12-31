@@ -216,6 +216,65 @@
       "mediaBody": [2677020, 2708520, 2675520, 2713020]
     }
   },
+  "observationReader": {
+    "base": "d447188f4efd5714917a44ce493d6cd87d74b936",
+    "platform": "Apple M5 Pro, macOS 27.4 26D5036l, CPython 3.15.3",
+    "fixture": {
+      "first": {
+        "state": "healthy",
+        "misses": 0,
+        "healthy": true,
+        "drained": false,
+        "active": 0,
+        "reasons": [],
+        "canaryAgeSeconds": 0,
+        "held": 0,
+        "queued": 0,
+        "epoch": "00000000-0000-4000-8000-000000000001",
+        "backup": "exported_not_restore_verified",
+        "lastExportAgeSeconds": 2150,
+        "oldestQueuedSeconds": 0,
+        "freeGiB": 96,
+        "observedAt": "2026-01-01T00:00:00.123456+00:00"
+      },
+      "format": "compact JSON in listed key order, UTF-8, LF. For zero-based sample i add 30*i seconds to observedAt and use 30*i modulo 3600 as canaryAgeSeconds.",
+      "days3": 8641,
+      "days30": 86401
+    },
+    "cpuMs": {
+      "days3": {
+        "base": [69.338, 72.716, 67.543, 65.947, 64.207, 64.861, 66.727, 66.139, 64.732],
+        "candidate": [44.569, 49.175, 46.654, 45.152, 42.84, 44.507, 43.976, 45.776, 44.961]
+      },
+      "days30": {
+        "base": [685.456, 824.044, 861.359, 925.754, 907.618, 919.716, 679.328, 719.628, 672.326],
+        "candidate": [434.459, 528.109, 578.959, 553.857, 580.25, 494.652, 448.568, 468.508, 444.9]
+      }
+    },
+    "peakRssBytes": {
+      "days3": {
+        "base": [21790720, 21725184, 21823488, 21676032, 21889024],
+        "candidate": [17367040, 17350656, 17448960, 17416192, 17383424]
+      },
+      "days30": {
+        "base": [21790720, 21577728, 21725184, 21757952, 21544960],
+        "candidate": [17367040, 17350656, 17334272, 17285120, 17350656]
+      }
+    },
+    "checks": {
+      "python": [
+        "3.9.6",
+        "3.15.3"
+      ],
+      "clientTestsPassedPerVersion": 10,
+      "clientCommand": "python3 -B client/test_farol.py -v",
+      "localServerSuite": "tests/verify.zsh did not start. Build lock timed out with exit 75.",
+      "fixedCasesMatchedPerVersion": 150,
+      "byteMutationsMatchedPerVersion": 2500,
+      "seed": 1229,
+      "blood": "0.0.27 offline prototype type-checked. RFC 3339 leap-second behavior differs."
+    }
+  },
   "localRangeServer": {"requests": 20, "range": "bytes=1024-2047", "readBytesBefore": 277292220, "readBytesAfter": 20480, "observedMs": [560, 281]},
   "ciSeconds": {"run52662147344": {"server": 99, "site": 43, "browser": 28}, "run52687594381": {"server": 95, "site": 26, "browser": 12}, "run52688403539": {"server": 106, "site": 36, "browser": 23}},
   "unverified": [

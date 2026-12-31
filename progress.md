@@ -53,3 +53,18 @@ The [hillclimb method](https://github.com/cursor/plugins/blob/main/pstack/skills
 Keep approvals, resource limits, recovery, signatures and receipts deterministic. The optional local model can explain a redacted incident or operator-supplied evidence. No model can decide whether to approve or retry a job. This is consistent with [Anthropic’s agent design guidance](https://www.anthropic.com/research/building-effective-agents). Keep learning from actual queue wait and memory pressure on the target host. Revisit the two-second idle poll only with end-to-end wait measurements.
 
 No production or system-mode qualification is implied. The previous Pages tree is retained in Git. All 22 public files from `07148feeb3328fa35da5252acd1f4083707287de` matched the live site before publication. Keep that reference until the new release passes verification.
+
+## Observation reader after 1.1.0
+
+Compared with `d447188` on an M5 Pro running macOS 27.4 and Python 3.15.3, the offline reader used less CPU in all 18 paired runs. It reuses one strict JSON decoder and leaves command-specific imports until needed. The bounded reader already supplies one complete line. RPC and MCP still validate their own frames.
+
+| Synthetic observations | Median CPU before → after | Median peak RSS before → after |
+|---|---:|---:|
+| 8,641 over 72 hours | 66.14 → 44.96 ms | 20.78 → 16.58 MiB |
+| 86,401 over 30 days | 824.04 → 494.65 ms | 20.72 → 16.55 MiB |
+
+One warmup preceded nine alternating pairs of `soak.main` calls over identical in-memory JSONL using `time.process_time_ns()`. Five more alternating pairs measured fresh CLI processes with `/usr/bin/time -l`. See [inputs and raw measurements](tests.json). Host contention made wall times noisy. These measurements exclude the observer, SSH and server execution. Synthetic timestamps do not qualify a real 72-hour run.
+
+The original and updated readers agreed on output and exit status for 150 fixed cases and 2,500 seeded mutations on each of Python 3.9.6 and 3.15.3. The new stream test checks exactly 16,384 bytes including LF and rejects excess, truncation, duplicate nested keys and non-finite values after a valid record.
+
+An offline Blood 0.0.27 prototype passed type checking. Its [RFC 3339 parser](https://github.com/anomalyco/blood/blob/v0.0.27/std/time.blood#L548-L555) maps a month-end leap second to the following second. Farol returns invalid evidence for `2016-12-31T23:59:60Z` and accepts `2017-01-01T00:00:00Z`. Keep one production classifier until a native version matches the input contract and demonstrates an end-to-end improvement.
